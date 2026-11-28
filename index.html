@@ -128,6 +128,38 @@
           Пусть все мечты сбудутся! ✨
         </p>
       </div>
+            <!-- Блок с подарком-видео -->
+      <div class="section-video" id="videoSection" style="text-align: center; padding: 50px 20px;">
+        
+        <!-- ДОБАВЛЯЕМ ЭТОТ СКРИПТ -->
+        <script>
+          document.addEventListener("DOMContentLoaded", function() {
+            const videoSection = document.getElementById("videoSection");
+            const observer = new IntersectionObserver((entries) => {
+              if (entries[0].isIntersecting) {
+                // Когда доходим до видео - прячем все предыдущие блоки
+                document.querySelectorAll('.timeline-container > div').forEach(el => {
+                  if (el.id !== 'videoSection' && !el.classList.contains('section-nine')) {
+                    el.style.opacity = '0';
+                    el.style.visibility = 'hidden';
+                    el.style.position = 'absolute';
+                  }
+                });
+              }
+            }, { threshold: 0.2 });
+            observer.observe(videoSection);
+          });
+        </script>
+        <!-- КОНЕЦ СКРИПТА -->
+
+        <h2 style="color: #fff; margin-bottom: 20px; font-family: 'Dancing Script', cursive; font-size: 2.5rem;">Подожди... Это ещё не всё! 🎁</h2>
+        <p style="color: #fff; font-size: 1.2rem; margin-bottom: 30px;">У нас есть для тебя ещё один особенный подарок...</p>
+        
+        <video id="bdayVideo" width="100%" style="max-width: 500px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);" controls>
+          <source src="ВАША_ПРЯМАЯ_ССЫЛКА_СЮДА" type="video/mp4" />
+          Ваш браузер не поддерживает видео.
+        </video>
+      </div>
 
       <!-- Блок с подарком-видео -->
       <div class="section-video" id="videoSection" style="text-align: center; padding: 50px 20px;">
