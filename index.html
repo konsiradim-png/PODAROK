@@ -59,8 +59,22 @@
         <p>Сегодня твой праздник! :D 🎂</p>
       </div>
 
+      <div class="section-four">
+        <div class="text-box">
+          <p class="hbd-chatbox">
+            С днём рождения, любимый! 🎉 Мы обожаем тебя и очень 
+            гордимся тобой. Ты — наша главная опора, защита и 
+            самый лучший папа на свете. Спасибо за твою заботу, тепло 
+            и те счастливые моменты, которые ты нам даришь каждый день. 
+            Желаем тебе крепкого здоровья, огромного счастья и чтобы 
+            все твои мечты обязательно сбывались! Мы тебя очень любим! 💕
+          </p>
+          <p class="fake-btn">Отправить 💌</p>
+        </div>
+      </div>
+
       <div class="section-five">
-        <p class="idea-1">Мы хотели сказать очень многое...</p>
+        <p class="idea-1">Это то, что мы хотели сказать.</p>
         <p class="idea-2">Но потом мы поняли...</p>
         <p class="idea-3">
           Что нужно сделать что-то<br />
@@ -115,30 +129,30 @@
         </p>
       </div>
 
-      <!-- Финальный блок с видео -->
-      <div class="section-nine" id="finalSection">
-        <p style="margin-bottom: 0.8rem">С Днём Рождения, наш самый лучший! 🎂💘</p>
+      <!-- Финальный блок: затухание музыки + надпись + видео -->
+      <div class="section-nine" id="finalSection" style="top: 6vh;">
+        <p style="margin-bottom: 0.6rem;">С Днём Рождения, наш самый лучший! 🎂💘</p>
 
-        <div class="section-video" id="videoSection" style="text-align: center; padding: 10px 0;">
-          <h2 style="color: #fff; margin-bottom: 10px; font-family: 'Dancing Script', cursive; font-size: 2.2rem;">
+        <div class="bonus-video-block" style="margin: 12px auto; padding: 8px 12px;">
+          <p style="font-family: 'Dancing Script', cursive; font-size: 2.3rem; color: #ffd54f; margin-bottom: 6px;">
             Подожди... Это ещё не всё! 🎁
-          </h2>
-          <p style="color: #fff; font-size: 1.05rem; margin-bottom: 15px;">
-            У нас есть для тебя ещё один особенный подарок...
+          </p>
+          <p style="font-size: 1.15rem; color: #00e5ff; margin-bottom: 12px;">
+            Лови весёлую нарезку специально для тебя! 😄🎬
           </p>
 
           <iframe
             id="bdayVideoFrame"
             src="https://drive.google.com/file/d/1c0_0NtJUpIjxO-AL-qN2fy3QfHX1gtTA/preview"
-            width="360"
-            height="220"
-            style="border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); max-width: 92vw;"
+            width="380"
+            height="215"
+            style="border: none; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); max-width: 92vw;"
             allow="autoplay; fullscreen"
             allowfullscreen
           ></iframe>
         </div>
 
-        <p style="margin-top: 1.2rem;">Ну как... тебе понравилось? 💕</p>
+        <p style="margin-top: 0.8rem;">Ну как... тебе понравилось? 💕</p>
         <p id="replay">Нажми сюда, чтобы посмотреть ещё раз! 🔄</p>
         <p class="last-smile">Твои любимые девчонки! 💖</p>
       </div>
@@ -158,35 +172,37 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
     <script src="./script/index.js"></script>
 
-    <!-- ПЛАВНОЕ ЗАТУХАНИЕ МУЗЫКИ В ФИНАЛЕ И СБРОС ПРИ ПОВТОРЕ -->
+    <!-- Плавное затухание музыки на финальном экране и сброс при повторе -->
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         const finalSection = document.getElementById("finalSection");
         const bgMusic = document.getElementById("bgMusic");
         const replayBtn = document.getElementById("replay");
         const videoFrame = document.getElementById("bdayVideoFrame");
-        let musicFaded = false;
+        let fadeTimer = null;
+        let hasFaded = false;
 
-        function fadeOutMusic(audio) {
-          if (!audio || audio.paused || musicFaded) return;
-          musicFaded = true;
-          const fadeInterval = setInterval(() => {
-            if (audio.volume > 0.05) {
-              audio.volume = Math.max(0, audio.volume - 0.05);
+        function smoothFadeOut(audio) {
+          if (!audio || audio.paused || hasFaded) return;
+          hasFaded = true;
+          clearInterval(fadeTimer);
+
+          fadeTimer = setInterval(() => {
+            if (audio.volume > 0.04) {
+              audio.volume = Math.max(0, Number((audio.volume - 0.04).toFixed(2)));
             } else {
               audio.volume = 0;
               audio.pause();
-              clearInterval(fadeInterval);
+              clearInterval(fadeTimer);
             }
-          }, 100); // Плавное затухание за ~2 секунды
+          }, 90);
         }
 
-        // Отслеживаем момент, когда открытка доходит до финальной сцены
         if (finalSection && bgMusic) {
           const observer = new MutationObserver(() => {
-            const style = window.getComputedStyle(finalSection);
-            if (style.visibility !== "hidden" && parseFloat(style.opacity) > 0.4) {
-              fadeOutMusic(bgMusic);
+            const opacity = parseFloat(window.getComputedStyle(finalSection).opacity || "0");
+            if (opacity > 0.35) {
+              smoothFadeOut(bgMusic);
             }
           });
 
@@ -196,10 +212,10 @@
           });
         }
 
-        // Если нажать «посмотреть ещё раз» — возвращаем громкость и останавливаем видео
         if (replayBtn && bgMusic) {
           replayBtn.addEventListener("click", () => {
-            musicFaded = false;
+            clearInterval(fadeTimer);
+            hasFaded = false;
             bgMusic.volume = 1;
             if (videoFrame) {
               videoFrame.src = videoFrame.src;
