@@ -59,8 +59,6 @@
         <p>Сегодня твой праздник! :D 🎂</p>
       </div>
 
-      <!-- Блок с сообщением, который налезал - мы его удалили, чтобы не мешал! -->
-
       <div class="section-five">
         <p class="idea-1">Мы хотели сказать очень многое...</p>
         <p class="idea-2">Но потом мы поняли...</p>
@@ -119,20 +117,28 @@
 
       <!-- Финальный блок с видео -->
       <div class="section-nine" id="finalSection">
-        <p style="margin-bottom: 1rem">С Днём Рождения, наш самый лучший! 🎂💘</p>
-        
+        <p style="margin-bottom: 0.8rem">С Днём Рождения, наш самый лучший! 🎂💘</p>
+
         <div class="section-video" id="videoSection" style="text-align: center; padding: 10px 0;">
-          <h2 style="color: #fff; margin-bottom: 15px; font-family: 'Dancing Script', cursive; font-size: 2.2rem;">Подожди... Это ещё не всё! 🎁</h2>
-          <p style="color: #fff; font-size: 1.1rem; margin-bottom: 20px;">У нас есть для тебя ещё один особенный подарок...</p>
-          
-          <video id="bdayVideo" width="100%" style="max-width: 350px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);" controls>
-            <!-- ВСТАВЬТЕ ВАШУ ССЫЛКУ НА ВИДЕО ВМЕСТО ТЕКСТА НИЖЕ -->
-            <source src="https://drive.google.com/drive/folders/11tB-dSIx8pwYrjQEMPURGn_877q7m8yc?usp=sharing" type="video/mp4" />
-            Ваш браузер не поддерживает видео.
-          </video>
+          <h2 style="color: #fff; margin-bottom: 10px; font-family: 'Dancing Script', cursive; font-size: 2.2rem;">
+            Подожди... Это ещё не всё! 🎁
+          </h2>
+          <p style="color: #fff; font-size: 1.05rem; margin-bottom: 15px;">
+            У нас есть для тебя ещё один особенный подарок...
+          </p>
+
+          <iframe
+            id="bdayVideoFrame"
+            src="https://drive.google.com/file/d/1c0_0NtJUpIjxO-AL-qN2fy3QfHX1gtTA/preview"
+            width="360"
+            height="220"
+            style="border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); max-width: 92vw;"
+            allow="autoplay; fullscreen"
+            allowfullscreen
+          ></iframe>
         </div>
 
-        <p style="margin-top: 1.5rem;">Ну как... тебе понравилось? 💕</p>
+        <p style="margin-top: 1.2rem;">Ну как... тебе понравилось? 💕</p>
         <p id="replay">Нажми сюда, чтобы посмотреть ещё раз! 🔄</p>
         <p class="last-smile">Твои любимые девчонки! 💖</p>
       </div>
@@ -152,23 +158,53 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
     <script src="./script/index.js"></script>
 
-    <!-- СКРИПТ ДЛЯ ОСТАНОВКИ МУЗЫКИ -->
+    <!-- ПЛАВНОЕ ЗАТУХАНИЕ МУЗЫКИ В ФИНАЛЕ И СБРОС ПРИ ПОВТОРЕ -->
     <script>
-      document.addEventListener("DOMContentLoaded", function() {
+      document.addEventListener("DOMContentLoaded", function () {
         const finalSection = document.getElementById("finalSection");
         const bgMusic = document.getElementById("bgMusic");
+        const replayBtn = document.getElementById("replay");
+        const videoFrame = document.getElementById("bdayVideoFrame");
+        let musicFaded = false;
 
+        function fadeOutMusic(audio) {
+          if (!audio || audio.paused || musicFaded) return;
+          musicFaded = true;
+          const fadeInterval = setInterval(() => {
+            if (audio.volume > 0.05) {
+              audio.volume = Math.max(0, audio.volume - 0.05);
+            } else {
+              audio.volume = 0;
+              audio.pause();
+              clearInterval(fadeInterval);
+            }
+          }, 100); // Плавное затухание за ~2 секунды
+        }
+
+        // Отслеживаем момент, когда открытка доходит до финальной сцены
         if (finalSection && bgMusic) {
-          const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-              if (entry.isIntersecting) {
-                // Останавливаем музыку, когда доходим до финального блока с видео
-                bgMusic.pause();
-              }
-            });
-          }, { threshold: 0.3 }); 
+          const observer = new MutationObserver(() => {
+            const style = window.getComputedStyle(finalSection);
+            if (style.visibility !== "hidden" && parseFloat(style.opacity) > 0.4) {
+              fadeOutMusic(bgMusic);
+            }
+          });
 
-          observer.observe(finalSection);
+          observer.observe(finalSection, {
+            attributes: true,
+            attributeFilter: ["style", "class"]
+          });
+        }
+
+        // Если нажать «посмотреть ещё раз» — возвращаем громкость и останавливаем видео
+        if (replayBtn && bgMusic) {
+          replayBtn.addEventListener("click", () => {
+            musicFaded = false;
+            bgMusic.volume = 1;
+            if (videoFrame) {
+              videoFrame.src = videoFrame.src;
+            }
+          });
         }
       });
     </script>
