@@ -129,6 +129,18 @@
         </p>
       </div>
 
+      <!-- Блок с подарком-видео -->
+      <div class="section-video" id="videoSection" style="text-align: center; padding: 50px 20px;">
+        <h2 style="color: #fff; margin-bottom: 20px; font-family: 'Dancing Script', cursive; font-size: 2.5rem;">Подожди... Это ещё не всё! 🎁</h2>
+        <p style="color: #fff; font-size: 1.2rem; margin-bottom: 30px;">У нас есть для тебя ещё один особенный подарок...</p>
+        
+        <video id="bdayVideo" width="100%" style="max-width: 500px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);" controls>
+          <!-- ВСТАВЬТЕ ВАШУ ССЫЛКУ НИЖЕ ВМЕСТО ТЕКСТА В КАВЫЧКАХ -->
+          <source src="ВАША_ПРЯМАЯ_ССЫЛКА_СЮДА" type="video/mp4" />
+          Ваш браузер не поддерживает видео.
+        </video>
+      </div>
+
       <div class="section-nine">
         <p style="margin-bottom: 2rem">С Днём Рождения, наш самый лучший! 🎂💘</p>
         <br /><br /><br />
@@ -151,5 +163,26 @@
     <!-- GSAP Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
     <script src="./script/index.js"></script>
+
+    <!-- СКРИПТ ДЛЯ ОСТАНОВКИ МУЗЫКИ ПРИ ВИДЕО -->
+    <script>
+      document.addEventListener("DOMContentLoaded", function() {
+        const videoSection = document.getElementById("videoSection");
+        const bgMusic = document.getElementById("bgMusic");
+
+        if (videoSection && bgMusic) {
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                // Как только блок с видео появляется на экране, музыка ставится на паузу
+                bgMusic.pause();
+              }
+            });
+          }, { threshold: 0.3 }); // Срабатывает, когда видео показывается на 30%
+
+          observer.observe(videoSection);
+        }
+      });
+    </script>
   </body>
 </html>
