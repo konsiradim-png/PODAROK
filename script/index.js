@@ -134,6 +134,12 @@ function showFinalSection() {
   if (!finalSection || finalShown) return;
   finalShown = true;
 
+  if (bgMusic) {
+    bgMusic.pause();
+    musicPlaying = false;
+    if (musicIcon) musicIcon.textContent = "🔇";
+  }
+
   if (finalTransitionTimer) {
     clearTimeout(finalTransitionTimer);
     finalTransitionTimer = null;
@@ -155,6 +161,7 @@ function showFinalSection() {
   }
 
   finalSection.classList.add("is-visible");
+  finalSection.style.display = "block";
   gsap.fromTo(
     finalSection,
     { opacity: 0, y: 20, visibility: "visible" },
@@ -355,6 +362,19 @@ function animationTimeline() {
       clearTimeout(finalTransitionTimer);
       finalTransitionTimer = null;
     }
+
+    if (finalSection) {
+      finalSection.classList.remove("is-visible");
+      finalSection.style.display = "none";
+      finalSection.style.opacity = "0";
+      finalSection.style.visibility = "hidden";
+    }
+
+    gsap.set(
+      ".section-one, .section-two, .section-three, .section-four, .section-five, .section-six",
+      { opacity: 0, clearProps: "transform" }
+    );
+    gsap.set(".hbd-chatbox span", { visibility: "hidden" });
 
     candles.forEach((c) => c.classList.remove("out"));
     blowInstruction.style.display = "block";
