@@ -129,7 +129,7 @@
         pointer-events: auto !important;
         visibility: visible !important;
         opacity: 1 !important;
-        z-index: 45 !important;
+        z-index: 95 !important;
       }
 
       .section-nine p {
@@ -218,7 +218,6 @@
           font-size: 17px !important;
         }
 
-        /* Выравниваем блоки по высоте экрана телефона */
         .timeline-container > div {
           top: 12vh !important;
         }
@@ -270,7 +269,6 @@
           font-size: 7rem !important;
         }
 
-        /* Фото и поздравление С Днём Рождения */
         .section-six {
           top: 8vh !important;
         }
@@ -295,7 +293,6 @@
           margin: 10px 0 !important;
         }
 
-        /* Торт и свечи */
         .section-cake {
           top: 10vh !important;
         }
@@ -320,7 +317,6 @@
           font-size: 1.8rem !important;
         }
 
-        /* Финальный блок с видео на телефоне */
         #finalSection {
           top: 4vh !important;
         }
@@ -520,7 +516,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
     <script src="./script/index.js"></script>
 
-    <!-- Плавное затухание музыки, разворот видео на весь экран и сброс при повторе -->
+    <!-- Разворот видео на весь экран и сброс при повторе -->
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         const finalSection = document.getElementById("finalSection");
@@ -528,43 +524,7 @@
         const replayBtn = document.getElementById("replay");
         const videoFrame = document.getElementById("bdayVideoFrame");
         const fullscreenBtn = document.getElementById("fullscreenBtn");
-        let fadeTimer = null;
-        let hasFaded = false;
 
-        function smoothFadeOut(audio) {
-          if (!audio || audio.paused || hasFaded) return;
-          hasFaded = true;
-          clearInterval(fadeTimer);
-
-          fadeTimer = setInterval(() => {
-            if (audio.volume > 0.04) {
-              audio.volume = Math.max(0, Number((audio.volume - 0.04).toFixed(2)));
-            } else {
-              audio.volume = 0;
-              audio.pause();
-              clearInterval(fadeTimer);
-            }
-          }, 90);
-        }
-
-        if (finalSection && bgMusic) {
-          const observer = new MutationObserver(() => {
-            const isVisible =
-              finalSection.classList.contains("is-visible") ||
-              parseFloat(window.getComputedStyle(finalSection).opacity || "0") > 0.35;
-            if (isVisible) {
-              finalSection.classList.add("is-visible");
-              smoothFadeOut(bgMusic);
-            }
-          });
-
-          observer.observe(finalSection, {
-            attributes: true,
-            attributeFilter: ["style", "class"],
-          });
-        }
-
-        // Разворачиваем видео на весь экран прямо на текущей странице
         if (fullscreenBtn && videoFrame) {
           fullscreenBtn.addEventListener("click", () => {
             if (videoFrame.requestFullscreen) {
@@ -579,8 +539,6 @@
 
         if (replayBtn && bgMusic) {
           replayBtn.addEventListener("click", () => {
-            clearInterval(fadeTimer);
-            hasFaded = false;
             bgMusic.volume = 1;
             if (finalSection) {
               finalSection.classList.remove("is-visible");
