@@ -54,6 +54,7 @@ let instructionClickHandler = null;
 let cakeClickHandler = null;
 let goToVideoTimer = null;
 let videoShown = false;
+let fallbackTapHandler = null;
 
 // Card flip animation
 card.addEventListener("click", function () {
@@ -116,6 +117,13 @@ function clearBlowListeners() {
   }
 }
 
+function clearFallbackTap() {
+  if (fallbackTapHandler) {
+    document.removeEventListener("click", fallbackTapHandler);
+    fallbackTapHandler = null;
+  }
+}
+
 // Remove existing candles cleanly
 function clearCandles() {
   candles.forEach((c) => c.remove());
@@ -149,6 +157,7 @@ function createCandles() {
 function revealFinalSection() {
   if (videoShown) return;
   videoShown = true;
+  clearFallbackTap();
 
   if (tl) {
     tl.pause();
@@ -161,26 +170,25 @@ function revealFinalSection() {
 
   if (cakeSec) {
     gsap.killTweensOf(cakeSec);
-    cakeSec.style.display = "none";
-    cakeSec.style.opacity = "0";
-    cakeSec.style.visibility = "hidden";
-    cakeSec.style.pointerEvents = "none";
+    cakeSec.style.setProperty("display", "none", "important");
+    cakeSec.style.setProperty("opacity", "0", "important");
+    cakeSec.style.setProperty("visibility", "hidden", "important");
+    cakeSec.style.setProperty("pointer-events", "none", "important");
   }
 
   if (nineSec) {
     gsap.killTweensOf(nineSec);
     gsap.killTweensOf(".section-nine p");
     nineSec.classList.add("is-visible");
-    nineSec.style.display = "block";
-    nineSec.style.visibility = "visible";
-    nineSec.style.opacity = "1";
-    nineSec.style.pointerEvents = "auto";
-    nineSec.style.zIndex = "50";
+    nineSec.style.setProperty("display", "block", "important");
+    nineSec.style.setProperty("visibility", "visible", "important");
+    nineSec.style.setProperty("opacity", "1", "important");
+    nineSec.style.setProperty("pointer-events", "auto", "important");
+    nineSec.style.setProperty("z-index", "60", "important");
 
-    const paragraphs = nineSec.querySelectorAll("p");
-    paragraphs.forEach((p) => {
-      p.style.opacity = "1";
-      p.style.visibility = "visible";
+    nineSec.querySelectorAll("p, div, iframe, button").forEach((el) => {
+      el.style.setProperty("opacity", "1", "important");
+      el.style.setProperty("visibility", "visible", "important");
     });
   }
 }
@@ -363,6 +371,7 @@ function animationTimeline() {
     replayEl.dataset.bound = "true";
     replayEl.addEventListener("click", () => {
       clearTimeout(goToVideoTimer);
+      clearFallbackTap();
       clearBlowListeners();
       stopMicrophoneDetection();
       candlesBlown = false;
@@ -379,18 +388,18 @@ function animationTimeline() {
         document.querySelector(".section-nine");
       if (nineSec) {
         nineSec.classList.remove("is-visible");
-        nineSec.style.display = "";
-        nineSec.style.opacity = "0";
-        nineSec.style.visibility = "hidden";
-        nineSec.style.pointerEvents = "none";
+        nineSec.style.removeProperty("display");
+        nineSec.style.setProperty("opacity", "0", "important");
+        nineSec.style.setProperty("visibility", "hidden", "important");
+        nineSec.style.setProperty("pointer-events", "none", "important");
       }
 
       const cakeSec = document.querySelector(".section-cake");
       if (cakeSec) {
-        cakeSec.style.display = "";
-        cakeSec.style.opacity = "1";
-        cakeSec.style.visibility = "visible";
-        cakeSec.style.pointerEvents = "auto";
+        cakeSec.style.removeProperty("display");
+        cakeSec.style.setProperty("opacity", "1", "important");
+        cakeSec.style.setProperty("visibility", "visible", "important");
+        cakeSec.style.setProperty("pointer-events", "auto", "important");
       }
 
       gsap.set(".hbd-chatbox span", { visibility: "hidden" });
@@ -626,6 +635,17 @@ function blowCandles() {
         createFirework(x, y);
       }, i * 400);
     }
+
+    // Страховка: если таймер не сработал, касание экрана после фразы про космос сразу откроет видео
+    clearFallbackTap();
+    fallbackTapHandler = () => {
+      revealFinalSection();
+    };
+    setTimeout(() => {
+      if (!videoShown && fallbackTapHandler) {
+        document.addEventListener("click", fallbackTapHandler, { once: true });
+      }
+    }, 1000);
 
     clearTimeout(goToVideoTimer);
     goToVideoTimer = setTimeout(() => {
