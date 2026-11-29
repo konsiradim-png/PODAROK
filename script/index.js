@@ -16,7 +16,7 @@ function updateProgress() {
       const overlay = document.getElementById("cardOverlay");
       if (preloader) preloader.classList.add("loaded");
       if (overlay) overlay.classList.add("visible");
-    }, 500);
+    }, 400);
   }
 }
 
@@ -47,7 +47,6 @@ const bgMusic = audio;
 const blowInstruction = document.getElementById("blowInstruction");
 const blownMessage = document.getElementById("blownMessage");
 const cakeElement = document.getElementById("cake");
-const finalSection = document.getElementById("finalSection");
 
 let musicPlaying = false;
 let candlesBlown = false;
@@ -99,7 +98,7 @@ if (openBtn) {
       startConfetti();
       startFireworks();
       animationTimeline();
-    }, 800);
+    }, 600);
   });
 }
 
@@ -127,6 +126,10 @@ function stopBackgroundEffects() {
   balloonInterval = null;
   confettiInterval = null;
   fireworkInterval = null;
+
+  document
+    .querySelectorAll(".balloon, .confetti, .firework")
+    .forEach((el) => el.remove());
 }
 
 function clearBlowListeners() {
@@ -173,6 +176,9 @@ function revealFinalSection() {
   if (videoShown) return;
   videoShown = true;
 
+  stopBackgroundEffects();
+  stopMicrophoneDetection();
+
   if (tl) {
     tl.pause();
   }
@@ -200,31 +206,13 @@ function revealFinalSection() {
     nineSec.style.setProperty("visibility", "visible", "important");
     nineSec.style.setProperty("opacity", "1", "important");
     nineSec.style.setProperty("pointer-events", "auto", "important");
-    nineSec.style.setProperty("z-index", "60", "important");
+    nineSec.style.setProperty("z-index", "90", "important");
 
     nineSec.querySelectorAll("p, div, iframe, button").forEach((el) => {
       el.style.setProperty("opacity", "1", "important");
       el.style.setProperty("visibility", "visible", "important");
     });
   }
-}
-
-function showGoToVideoButton() {
-  if (videoShown || document.getElementById("goToVideoBtn")) return;
-  const cakeSec = document.querySelector(".section-cake");
-  if (!cakeSec) return;
-
-  const btn = document.createElement("button");
-  btn.id = "goToVideoBtn";
-  btn.type = "button";
-  btn.textContent = "Смотреть видео-сюрприз 🎬";
-  btn.style.cssText =
-    "margin-top: 16px; padding: 12px 26px; font-size: 16px; font-weight: 600; color: #2c1830; background: linear-gradient(135deg, #ffd54f 0%, #ff80ab 100%); border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 6px 18px rgba(255, 77, 166, 0.4); position: relative; z-index: 50;";
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    revealFinalSection();
-  });
-  cakeSec.appendChild(btn);
 }
 
 function animationTimeline() {
@@ -416,9 +404,6 @@ function animationTimeline() {
       videoShown = false;
       clearCandles();
 
-      const oldBtn = document.getElementById("goToVideoBtn");
-      if (oldBtn) oldBtn.remove();
-
       if (blowInstruction) {
         blowInstruction.style.display = "block";
         blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
@@ -497,4 +482,238 @@ async function checkMicrophonePermission() {
 function bindManualBlow() {
   if (!blowInstruction || !cakeElement) return;
   clearBlowListeners();
-  blowInstruction.
+  blowInstruction.textContent =
+    "💡 Нажми сюда или на торт, чтобы задуть свечи! 💡";
+  blowInstruction.style.cursor = "pointer";
+  blowInstruction.style.pointerEvents = "auto";
+  blowInstruction.style.animation = "pulse 2s infinite";
+  cakeElement.style.cursor = "pointer";
+
+  const handleManual = (e) => {
+    if (e) e.stopPropagation();
+    if (candlesBlown) return;
+    clearBlowListeners();
+    blowCandles();
+  };
+
+  instructionClickHandler = handleManual;
+  cakeClickHandler = handleManual;
+
+  blowInstruction.addEventListener("click", instructionClickHandler);
+  cakeElement.addEventListener("click", cakeClickHandler);
+}
+
+async function startMicrophoneDetection() {
+  if (candlesBlown || isListening) return;
+
+  const isSecureContext =
+    window.isSecureContext ||
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1";
+
+  if (
+    !isSecureContext ||
+    !navigator.mediaDevices ||
+    !navigator.mediaDevices.getUserMedia
+  ) {
+    bindManualBlow();
+    return;
+  }
+
+  const hasPermission = await checkMicrophonePermission();
+
+  if (hasPermission) {
+    requestMicPermission();
+  } else {
+    pauseExperience();
+    showPermissionRequest();
+  }
+}
+
+function pauseExperience() {
+  if (tl && !tl.paused()) {
+    tl.pause();
+  }
+  if (musicPlaying && bgMusic) {
+    bgMusic.pause();
+    if (musicIcon) musicIcon.textContent = "🔇";
+  }
+}
+
+function resumeExperience() {
+  if (tl && tl.paused()) {
+    tl.resume();
+  }
+  if (musicPlaying && bgMusic) {
+    bgMusic.volume = 1;
+    bgMusic.play();
+    if (musicIcon) musicIcon.textContent = "🔊";
+  }
+}
+
+function showPermissionRequest() {
+  if (!blowInstruction || !cakeElement) return;
+  clearBlowListeners();
+  blowInstruction.textContent = "🎤 Нажми сюда, чтобы включить микрофон...";
+  blowInstruction.style.cursor = "pointer";
+  blowInstruction.style.pointerEvents = "auto";
+  blowInstruction.style.animation = "pulse 2s infinite";
+  cakeElement.style.cursor = "pointer";
+
+  instructionClickHandler = (e) => {
+    if (e) e.stopPropagation();
+    requestMicPermission();
+  };
+
+  cakeClickHandler = (e) => {
+    if (e) e.stopPropagation();
+    if (candlesBlown) return;
+    clearBlowListeners();
+    blowCandles();
+  };
+
+  blowInstruction.addEventListener("click", instructionClickHandler);
+  cakeElement.addEventListener("click", cakeClickHandler);
+}
+
+function requestMicPermission() {
+  clearBlowListeners();
+  if (blowInstruction) {
+    blowInstruction.textContent = "🎤 Запрашиваем доступ к микрофону...";
+  }
+
+  navigator.mediaDevices
+    .getUserMedia({ audio: true })
+    .then((stream) => {
+      micStream = stream;
+      setupAudioAnalysis(stream);
+      resumeExperience();
+    })
+    .catch(() => {
+      bindManualBlow();
+      resumeExperience();
+    });
+}
+
+function setupAudioAnalysis(stream) {
+  if (blowInstruction) {
+    blowInstruction.textContent =
+      "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
+    blowInstruction.style.animation = "pulse 2s infinite";
+  }
+
+  try {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioContext.createAnalyser();
+    microphone = audioContext.createMediaStreamSource(stream);
+
+    analyser.smoothingTimeConstant = 0.8;
+    analyser.fftSize = 512;
+    microphone.connect(analyser);
+
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    isListening = true;
+
+    function detectBlow() {
+      if (!isListening || candlesBlown) {
+        stopMicrophoneDetection();
+        return;
+      }
+
+      analyser.getByteFrequencyData(dataArray);
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        sum += dataArray[i];
+      }
+      const average = sum / dataArray.length;
+
+      if (average > 35) {
+        stopMicrophoneDetection();
+        blowCandles();
+        return;
+      }
+
+      requestAnimationFrame(detectBlow);
+    }
+
+    detectBlow();
+  } catch (err) {
+    stopMicrophoneDetection();
+    bindManualBlow();
+  }
+}
+
+function blowCandles() {
+  if (candlesBlown) return;
+  candlesBlown = true;
+
+  clearBlowListeners();
+  stopMicrophoneDetection();
+  stopBackgroundEffects();
+
+  candles.forEach((candle, index) => {
+    setTimeout(() => {
+      candle.classList.add("out");
+    }, index * 150);
+  });
+
+  setTimeout(() => {
+    if (blowInstruction) {
+      blowInstruction.style.display = "none";
+    }
+    if (blownMessage) {
+      blownMessage.classList.add("show");
+      blownMessage.style.opacity = "1";
+      blownMessage.style.visibility = "visible";
+    }
+
+    clearTimeout(goToVideoTimer);
+    goToVideoTimer = setTimeout(() => {
+      revealFinalSection();
+    }, 1800);
+  }, 500);
+}
+
+function startBalloons() {
+  clearInterval(balloonInterval);
+  balloonInterval = setInterval(() => {
+    if (candlesBlown) return;
+    const balloon = document.createElement("div");
+    balloon.className = "balloon";
+    balloon.textContent = "🎈";
+    balloon.style.left = Math.random() * 100 + "%";
+    balloon.style.animationDuration = 12 + Math.random() * 6 + "s";
+    document.body.appendChild(balloon);
+    setTimeout(() => balloon.remove(), 12000);
+  }, 3500);
+}
+
+function startConfetti() {
+  clearInterval(confettiInterval);
+  const colors = ["#FF4DA6", "#FFD54F", "#00E5FF"];
+  confettiInterval = setInterval(() => {
+    if (candlesBlown) return;
+    const confetti = document.createElement("div");
+    confetti.className = "confetti";
+    confetti.style.left = Math.random() * 100 + "%";
+    confetti.style.backgroundColor =
+      colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.animationDuration = 3 + Math.random() * 2 + "s";
+    document.body.appendChild(confetti);
+    setTimeout(() => confetti.remove(), 5000);
+  }, 500);
+}
+
+function startFireworks() {
+  clearInterval(fireworkInterval);
+  fireworkInterval = setInterval(() => {
+    if (candlesBlown) return;
+    const firework = document.createElement("div");
+    firework.className = "firework";
+    firework.style.left = Math.random() * window.innerWidth + "px";
+    firework.style.top = Math.random() * (window.innerHeight / 2) + "px";
+    firework.style.backgroundColor = "#FF4DA6";
+    document.body.appendChild(firework);
+    setTimeout(() => firework.remove(), 1200);
+  }, 4500);
+}
