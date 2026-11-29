@@ -366,37 +366,11 @@ async function checkMicrophonePermission() {
   }
 }
 
-function bindManualBlow() {
-  blowInstruction.textContent =
-    "💡 Нажми на торт или сюда, чтобы задуть свечи! 💡";
-  blowInstruction.style.cursor = "pointer";
-  blowInstruction.style.animation = "pulse 2s infinite";
-
-  const handleManualBlow = (e) => {
-    e.stopPropagation();
-    blowInstruction.removeEventListener("click", handleManualBlow);
-    cakeElement.removeEventListener("click", handleManualBlow);
-    blowCandles();
-  };
-
-  blowInstruction.addEventListener("click", handleManualBlow, { once: true });
-  cakeElement.addEventListener("click", handleManualBlow, { once: true });
-}
-
 async function startMicrophoneDetection() {
   if (candlesBlown || isListening) return;
 
-  const isSecureContext =
-    window.isSecureContext ||
-    location.hostname === "localhost" ||
-    location.hostname === "127.0.0.1";
-
-  if (
-    !isSecureContext ||
-    !navigator.mediaDevices ||
-    !navigator.mediaDevices.getUserMedia
-  ) {
-    bindManualBlow();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setupClickFallback();
     return;
   }
 
@@ -435,13 +409,10 @@ function showPermissionRequest() {
   blowInstruction.textContent = "🎤 Нажми сюда, чтобы включить микрофон...";
   blowInstruction.style.cursor = "pointer";
   blowInstruction.style.animation = "pulse 2s infinite";
-
-  const onInstructionClick = (e) => {
-    e.stopPropagation();
-    requestMicPermission();
-  };
-
-  blowInstruction.addEventListener("click", onInstructionClick, { once: true });
+  blowInstruction.addEventListener("click", requestMicPermission, {
+    once: true,
+  });
+  cakeElement.addEventListener("click", blowCandles, { once: true });
 }
 
 function requestMicPermission() {
@@ -456,9 +427,15 @@ function requestMicPermission() {
     })
     .catch((err) => {
       console.error("Microphone access denied:", err);
-      bindManualBlow();
+      setupClickFallback();
       resumeExperience();
     });
+}
+
+function setupClickFallback() {
+  blowInstruction.textContent = "💡 Нажми на торт, чтобы задуть свечи! 💡";
+  blowInstruction.style.animation = "pulse 2s infinite";
+  cakeElement.addEventListener("click", blowCandles, { once: true });
 }
 
 function setupAudioAnalysis(stream) {
@@ -504,7 +481,7 @@ function setupAudioAnalysis(stream) {
   } catch (err) {
     console.error("Audio setup error:", err);
     stopMicrophoneDetection();
-    bindManualBlow();
+    setupClickFallback();
   }
 }
 
