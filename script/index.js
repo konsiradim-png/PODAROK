@@ -52,7 +52,6 @@ let isListening = false;
 let tl = null;
 let instructionClickHandler = null;
 let cakeClickHandler = null;
-let finalTransitionTimer = null;
 
 // Card flip animation
 card.addEventListener("click", function () {
@@ -142,27 +141,6 @@ function createCandles() {
 
     cakeElement.appendChild(candle);
     candles.push(candle);
-  });
-}
-
-function showFinalVideoSection() {
-  gsap.to(".section-cake", {
-    duration: 0.4,
-    opacity: 0,
-    onComplete: () => {
-      gsap.set(".section-cake", { visibility: "hidden" });
-    },
-  });
-
-  if (finalSection) {
-    finalSection.classList.add("is-visible");
-  }
-
-  gsap.to(".section-nine", {
-    duration: 0.7,
-    opacity: 1,
-    visibility: "visible",
-    clearProps: "transform",
   });
 }
 
@@ -338,12 +316,14 @@ function animationTimeline() {
       createCandles();
       startMicrophoneDetection();
     })
-    .to(".section-cake", 0.5, { opacity: 0 }, "+=8")
+    .to(".section-cake", 0.5, { opacity: 0 }, "+=15")
+    .set(".section-cake", { visibility: "hidden" })
     .add(() => {
       if (finalSection) {
         finalSection.classList.add("is-visible");
       }
     })
+    .set(".section-nine", { visibility: "visible" })
     .to(".section-nine", 0.7, { opacity: 1 })
     .from(".section-nine p", 0.7, {
       opacity: 0,
@@ -357,7 +337,6 @@ function animationTimeline() {
   if (replayEl && !replayEl.dataset.bound) {
     replayEl.dataset.bound = "true";
     replayEl.addEventListener("click", () => {
-      clearTimeout(finalTransitionTimer);
       clearBlowListeners();
       stopMicrophoneDetection();
       candlesBlown = false;
@@ -599,15 +578,9 @@ function blowCandles() {
       }, i * 400);
     }
 
-    // Возобновляем таймлайн и гарантированно открываем финал с видео после фразы про космос
     if (tl && tl.paused()) {
       tl.resume();
     }
-
-    clearTimeout(finalTransitionTimer);
-    finalTransitionTimer = setTimeout(() => {
-      showFinalVideoSection();
-    }, 3200);
   }, 800);
 }
 
