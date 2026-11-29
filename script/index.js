@@ -41,6 +41,7 @@ const bgMusic = audio;
 const blowInstruction = document.getElementById("blowInstruction");
 const blownMessage = document.getElementById("blownMessage");
 const cakeElement = document.getElementById("cake");
+const finalSection = document.getElementById("finalSection");
 
 let musicPlaying = false;
 let candlesBlown = false;
@@ -51,6 +52,7 @@ let isListening = false;
 let tl = null;
 let instructionClickHandler = null;
 let cakeClickHandler = null;
+let finalTransitionTimer = null;
 
 // Card flip animation
 card.addEventListener("click", function () {
@@ -140,6 +142,27 @@ function createCandles() {
 
     cakeElement.appendChild(candle);
     candles.push(candle);
+  });
+}
+
+function showFinalVideoSection() {
+  gsap.to(".section-cake", {
+    duration: 0.4,
+    opacity: 0,
+    onComplete: () => {
+      gsap.set(".section-cake", { visibility: "hidden" });
+    },
+  });
+
+  if (finalSection) {
+    finalSection.classList.add("is-visible");
+  }
+
+  gsap.to(".section-nine", {
+    duration: 0.7,
+    opacity: 1,
+    visibility: "visible",
+    clearProps: "transform",
   });
 }
 
@@ -316,6 +339,11 @@ function animationTimeline() {
       startMicrophoneDetection();
     })
     .to(".section-cake", 0.5, { opacity: 0 }, "+=8")
+    .add(() => {
+      if (finalSection) {
+        finalSection.classList.add("is-visible");
+      }
+    })
     .to(".section-nine", 0.7, { opacity: 1 })
     .from(".section-nine p", 0.7, {
       opacity: 0,
@@ -329,6 +357,7 @@ function animationTimeline() {
   if (replayEl && !replayEl.dataset.bound) {
     replayEl.dataset.bound = "true";
     replayEl.addEventListener("click", () => {
+      clearTimeout(finalTransitionTimer);
       clearBlowListeners();
       stopMicrophoneDetection();
       candlesBlown = false;
@@ -337,6 +366,11 @@ function animationTimeline() {
       blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
       blownMessage.classList.remove("show");
 
+      if (finalSection) {
+        finalSection.classList.remove("is-visible");
+      }
+      gsap.set(".section-nine", { opacity: 0, visibility: "hidden" });
+      gsap.set(".section-cake", { opacity: 1, visibility: "visible" });
       gsap.set(".hbd-chatbox span", { visibility: "hidden" });
       gsap.set(".section-four", { clearProps: "transform,opacity" });
 
@@ -564,6 +598,16 @@ function blowCandles() {
         createFirework(x, y);
       }, i * 400);
     }
+
+    // Возобновляем таймлайн и гарантированно открываем финал с видео после фразы про космос
+    if (tl && tl.paused()) {
+      tl.resume();
+    }
+
+    clearTimeout(finalTransitionTimer);
+    finalTransitionTimer = setTimeout(() => {
+      showFinalVideoSection();
+    }, 3200);
   }, 800);
 }
 
