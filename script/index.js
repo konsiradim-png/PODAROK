@@ -52,6 +52,7 @@ let isListening = false;
 let tl = null;
 let instructionClickHandler = null;
 let cakeClickHandler = null;
+let goToVideoTimer = null;
 
 // Card flip animation
 card.addEventListener("click", function () {
@@ -142,6 +143,45 @@ function createCandles() {
     cakeElement.appendChild(candle);
     candles.push(candle);
   });
+}
+
+function revealFinalSection() {
+  if (tl) {
+    tl.pause();
+  }
+
+  gsap.killTweensOf(".section-cake");
+  gsap.to(".section-cake", {
+    duration: 0.45,
+    opacity: 0,
+    onComplete: () => {
+      gsap.set(".section-cake", { visibility: "hidden" });
+    },
+  });
+
+  if (finalSection) {
+    finalSection.classList.add("is-visible");
+  }
+
+  gsap.killTweensOf(".section-nine");
+  gsap.killTweensOf(".section-nine p");
+  gsap.set(".section-nine", { visibility: "visible" });
+  gsap.to(".section-nine", {
+    duration: 0.7,
+    opacity: 1,
+    clearProps: "transform",
+  });
+  gsap.fromTo(
+    ".section-nine p",
+    { opacity: 0, y: 16 },
+    {
+      opacity: 1,
+      y: 0,
+      duration: 0.6,
+      stagger: 0.15,
+      clearProps: "transform",
+    }
+  );
 }
 
 // Main GSAP Animation Timeline
@@ -315,28 +355,13 @@ function animationTimeline() {
     .add(() => {
       createCandles();
       startMicrophoneDetection();
-    })
-    .to(".section-cake", 0.5, { opacity: 0 }, "+=15")
-    .set(".section-cake", { visibility: "hidden" })
-    .add(() => {
-      if (finalSection) {
-        finalSection.classList.add("is-visible");
-      }
-    })
-    .set(".section-nine", { visibility: "visible" })
-    .to(".section-nine", 0.7, { opacity: 1 })
-    .from(".section-nine p", 0.7, {
-      opacity: 0,
-      y: 20,
-      scale: 0.5,
-      stagger: { amount: 1, from: "start" },
-      clearProps: "all",
     });
 
   const replayEl = document.getElementById("replay");
   if (replayEl && !replayEl.dataset.bound) {
     replayEl.dataset.bound = "true";
     replayEl.addEventListener("click", () => {
+      clearTimeout(goToVideoTimer);
       clearBlowListeners();
       stopMicrophoneDetection();
       candlesBlown = false;
@@ -578,9 +603,10 @@ function blowCandles() {
       }, i * 400);
     }
 
-    if (tl && tl.paused()) {
-      tl.resume();
-    }
+    clearTimeout(goToVideoTimer);
+    goToVideoTimer = setTimeout(() => {
+      revealFinalSection();
+    }, 3000);
   }, 800);
 }
 
