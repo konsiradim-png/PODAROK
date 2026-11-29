@@ -516,7 +516,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
     <script src="./script/index.js"></script>
 
-    <!-- Разворот видео на весь экран и сброс при повторе -->
+  <!-- Разворот видео на весь экран и сброс при повторе -->
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         const finalSection = document.getElementById("finalSection");
@@ -527,6 +527,9 @@
 
         if (fullscreenBtn && videoFrame) {
           fullscreenBtn.addEventListener("click", () => {
+            if (bgMusic) {
+              bgMusic.pause();
+            }
             if (videoFrame.requestFullscreen) {
               videoFrame.requestFullscreen();
             } else if (videoFrame.webkitRequestFullscreen) {
@@ -542,6 +545,7 @@
             bgMusic.volume = 1;
             if (finalSection) {
               finalSection.classList.remove("is-visible");
+              finalSection.style.setProperty("display", "none", "important");
             }
             if (videoFrame) {
               videoFrame.src = videoFrame.src;
