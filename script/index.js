@@ -209,6 +209,24 @@ function revealFinalSection() {
   }
 }
 
+function showGoToVideoButton() {
+  if (videoShown || document.getElementById("goToVideoBtn")) return;
+  const cakeSec = document.querySelector(".section-cake");
+  if (!cakeSec) return;
+
+  const btn = document.createElement("button");
+  btn.id = "goToVideoBtn";
+  btn.type = "button";
+  btn.textContent = "Смотреть видео-сюрприз 🎬";
+  btn.style.cssText =
+    "margin-top: 16px; padding: 12px 26px; font-size: 16px; font-weight: 600; color: #2c1830; background: linear-gradient(135deg, #ffd54f 0%, #ff80ab 100%); border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 6px 18px rgba(255, 77, 166, 0.4); position: relative; z-index: 50;";
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    revealFinalSection();
+  });
+  cakeSec.appendChild(btn);
+}
+
 function animationTimeline() {
   if (typeof gsap === "undefined") {
     revealFinalSection();
@@ -398,6 +416,9 @@ function animationTimeline() {
       videoShown = false;
       clearCandles();
 
+      const oldBtn = document.getElementById("goToVideoBtn");
+      if (oldBtn) oldBtn.remove();
+
       if (blowInstruction) {
         blowInstruction.style.display = "block";
         blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
@@ -476,267 +497,4 @@ async function checkMicrophonePermission() {
 function bindManualBlow() {
   if (!blowInstruction || !cakeElement) return;
   clearBlowListeners();
-  blowInstruction.textContent =
-    "💡 Нажми сюда или на торт, чтобы задуть свечи! 💡";
-  blowInstruction.style.cursor = "pointer";
-  blowInstruction.style.pointerEvents = "auto";
-  blowInstruction.style.animation = "pulse 2s infinite";
-  cakeElement.style.cursor = "pointer";
-
-  const handleManual = (e) => {
-    if (e) e.stopPropagation();
-    if (candlesBlown) return;
-    clearBlowListeners();
-    blowCandles();
-  };
-
-  instructionClickHandler = handleManual;
-  cakeClickHandler = handleManual;
-
-  blowInstruction.addEventListener("click", instructionClickHandler);
-  cakeElement.addEventListener("click", cakeClickHandler);
-}
-
-async function startMicrophoneDetection() {
-  if (candlesBlown || isListening) return;
-
-  const isSecureContext =
-    window.isSecureContext ||
-    location.hostname === "localhost" ||
-    location.hostname === "127.0.0.1";
-
-  if (
-    !isSecureContext ||
-    !navigator.mediaDevices ||
-    !navigator.mediaDevices.getUserMedia
-  ) {
-    bindManualBlow();
-    return;
-  }
-
-  const hasPermission = await checkMicrophonePermission();
-
-  if (hasPermission) {
-    requestMicPermission();
-  } else {
-    pauseExperience();
-    showPermissionRequest();
-  }
-}
-
-function pauseExperience() {
-  if (tl && !tl.paused()) {
-    tl.pause();
-  }
-  if (musicPlaying && bgMusic) {
-    bgMusic.pause();
-    if (musicIcon) musicIcon.textContent = "🔇";
-  }
-}
-
-function resumeExperience() {
-  if (tl && tl.paused()) {
-    tl.resume();
-  }
-  if (musicPlaying && bgMusic) {
-    bgMusic.volume = 1;
-    bgMusic.play();
-    if (musicIcon) musicIcon.textContent = "🔊";
-  }
-}
-
-function showPermissionRequest() {
-  if (!blowInstruction || !cakeElement) return;
-  clearBlowListeners();
-  blowInstruction.textContent = "🎤 Нажми сюда, чтобы включить микрофон...";
-  blowInstruction.style.cursor = "pointer";
-  blowInstruction.style.pointerEvents = "auto";
-  blowInstruction.style.animation = "pulse 2s infinite";
-  cakeElement.style.cursor = "pointer";
-
-  instructionClickHandler = (e) => {
-    if (e) e.stopPropagation();
-    requestMicPermission();
-  };
-
-  cakeClickHandler = (e) => {
-    if (e) e.stopPropagation();
-    if (candlesBlown) return;
-    clearBlowListeners();
-    blowCandles();
-  };
-
-  blowInstruction.addEventListener("click", instructionClickHandler);
-  cakeElement.addEventListener("click", cakeClickHandler);
-}
-
-function requestMicPermission() {
-  clearBlowListeners();
-  if (blowInstruction) {
-    blowInstruction.textContent = "🎤 Запрашиваем доступ к микрофону...";
-  }
-
-  navigator.mediaDevices
-    .getUserMedia({ audio: true })
-    .then((stream) => {
-      micStream = stream;
-      setupAudioAnalysis(stream);
-      resumeExperience();
-    })
-    .catch(() => {
-      bindManualBlow();
-      resumeExperience();
-    });
-}
-
-function setupAudioAnalysis(stream) {
-  if (blowInstruction) {
-    blowInstruction.textContent =
-      "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
-    blowInstruction.style.animation = "pulse 2s infinite";
-  }
-
-  try {
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    analyser = audioContext.createAnalyser();
-    microphone = audioContext.createMediaStreamSource(stream);
-
-    analyser.smoothingTimeConstant = 0.8;
-    analyser.fftSize = 512;
-    microphone.connect(analyser);
-
-    const dataArray = new Uint8Array(analyser.frequencyBinCount);
-    isListening = true;
-
-    function detectBlow() {
-      if (!isListening || candlesBlown) {
-        stopMicrophoneDetection();
-        return;
-      }
-
-      analyser.getByteFrequencyData(dataArray);
-      let sum = 0;
-      for (let i = 0; i < dataArray.length; i++) {
-        sum += dataArray[i];
-      }
-      const average = sum / dataArray.length;
-
-      if (average > 35) {
-        stopMicrophoneDetection();
-        blowCandles();
-        return;
-      }
-
-      requestAnimationFrame(detectBlow);
-    }
-
-    detectBlow();
-  } catch (err) {
-    stopMicrophoneDetection();
-    bindManualBlow();
-  }
-}
-
-function blowCandles() {
-  if (candlesBlown) return;
-  candlesBlown = true;
-
-  clearBlowListeners();
-  stopMicrophoneDetection();
-  stopBackgroundEffects();
-
-  candles.forEach((candle, index) => {
-    setTimeout(() => {
-      candle.classList.add("out");
-    }, index * 200);
-  });
-
-  setTimeout(() => {
-    if (blowInstruction) {
-      blowInstruction.style.display = "none";
-    }
-    if (blownMessage) {
-      blownMessage.classList.add("show");
-      blownMessage.style.opacity = "1";
-      blownMessage.style.visibility = "visible";
-    }
-
-    clearTimeout(goToVideoTimer);
-    goToVideoTimer = setTimeout(() => {
-      revealFinalSection();
-    }, 2500);
-  }, 800);
-}
-
-function startBalloons() {
-  clearInterval(balloonInterval);
-  balloonInterval = setInterval(() => {
-    const balloon = document.createElement("div");
-    balloon.className = "balloon";
-    balloon.textContent = "🎈";
-    balloon.style.left = Math.random() * 100 + "%";
-    balloon.style.animationDuration = 12 + Math.random() * 8 + "s";
-    balloon.style.animationDelay = Math.random() * 3 + "s";
-    document.body.appendChild(balloon);
-    setTimeout(() => balloon.remove(), 15000);
-  }, 3000);
-}
-
-function startConfetti() {
-  clearInterval(confettiInterval);
-  const colors = ["#FF4DA6", "#FFD54F", "#00E5FF"];
-  confettiInterval = setInterval(() => {
-    const confetti = document.createElement("div");
-    confetti.className = "confetti";
-    confetti.style.left = Math.random() * 100 + "%";
-    confetti.style.backgroundColor =
-      colors[Math.floor(Math.random() * colors.length)];
-    confetti.style.animationDuration = 3 + Math.random() * 2 + "s";
-    confetti.style.animationDelay = Math.random() + "s";
-    document.body.appendChild(confetti);
-    setTimeout(() => confetti.remove(), 6000);
-  }, 450);
-}
-
-function createFirework(x, y) {
-  const colors = ["#FF4DA6", "#FFD54F", "#00E5FF"];
-  for (let i = 0; i < 12; i++) {
-    const firework = document.createElement("div");
-    firework.className = "firework";
-    firework.style.left = x + "px";
-    firework.style.top = y + "px";
-    firework.style.backgroundColor =
-      colors[Math.floor(Math.random() * colors.length)];
-
-    const angle = (Math.PI * 2 * i) / 12;
-    const velocity = 2 + Math.random() * 3;
-    document.body.appendChild(firework);
-
-    let posX = x,
-      posY = y;
-    let velocityX = Math.cos(angle) * velocity;
-    let velocityY = Math.sin(angle) * velocity;
-
-    const animation = setInterval(() => {
-      velocityY += 0.15;
-      posX += velocityX;
-      posY += velocityY;
-      firework.style.left = posX + "px";
-      firework.style.top = posY + "px";
-
-      if (posY > window.innerHeight) {
-        clearInterval(animation);
-        firework.remove();
-      }
-    }, 35);
-  }
-}
-
-function startFireworks() {
-  clearInterval(fireworkInterval);
-  fireworkInterval = setInterval(() => {
-    const x = Math.random() * window.innerWidth;
-    const y = Math.random() * (window.innerHeight / 2);
-    createFirework(x, y);
-  }, 5000);
-}
+  blowInstruction.
