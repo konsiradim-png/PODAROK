@@ -628,15 +628,14 @@ function blowCandles() {
       blownMessage.style.visibility = "visible";
     }
 
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       setTimeout(() => {
         const x = Math.random() * window.innerWidth;
         const y = Math.random() * (window.innerHeight / 2);
         createFirework(x, y);
-      }, i * 400);
+      }, i * 500);
     }
 
-    // Страховка: если таймер не сработал, касание экрана после фразы про космос сразу откроет видео
     clearFallbackTap();
     fallbackTapHandler = () => {
       revealFinalSection();
@@ -666,7 +665,7 @@ function startBalloons() {
     balloon.style.animationDelay = Math.random() * 3 + "s";
     document.body.appendChild(balloon);
     setTimeout(() => balloon.remove(), 15000);
-  }, 1200);
+  }, 2600);
 }
 
 // Confetti effect
@@ -682,13 +681,13 @@ function startConfetti() {
     confetti.style.animationDelay = Math.random() + "s";
     document.body.appendChild(confetti);
     setTimeout(() => confetti.remove(), 6000);
-  }, 150);
+  }, 320);
 }
 
 // Fireworks effect
 function createFirework(x, y) {
   const colors = ["#FF4DA6", "#FFD54F", "#00E5FF"];
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 16; i++) {
     const firework = document.createElement("div");
     firework.className = "firework";
     firework.style.left = x + "px";
@@ -696,7 +695,7 @@ function createFirework(x, y) {
     firework.style.backgroundColor =
       colors[Math.floor(Math.random() * colors.length)];
 
-    const angle = (Math.PI * 2 * i) / 40;
+    const angle = (Math.PI * 2 * i) / 16;
     const velocity = 2 + Math.random() * 3;
     document.body.appendChild(firework);
 
@@ -716,7 +715,7 @@ function createFirework(x, y) {
         clearInterval(animation);
         firework.remove();
       }
-    }, 16);
+    }, 30);
   }
 }
 
@@ -725,5 +724,5 @@ function startFireworks() {
     const x = Math.random() * window.innerWidth;
     const y = Math.random() * (window.innerHeight / 2);
     createFirework(x, y);
-  }, 2500);
+  }, 4500);
 }
