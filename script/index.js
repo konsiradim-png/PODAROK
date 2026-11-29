@@ -53,6 +53,7 @@ let tl = null;
 let instructionClickHandler = null;
 let cakeClickHandler = null;
 let goToVideoTimer = null;
+let videoShown = false;
 
 // Card flip animation
 card.addEventListener("click", function () {
@@ -146,17 +147,21 @@ function createCandles() {
 }
 
 function revealFinalSection() {
+  if (videoShown) return;
+  videoShown = true;
+
   if (tl) {
     tl.pause();
   }
 
   const cakeSec = document.querySelector(".section-cake");
   const nineSec =
-    document.querySelector(".section-nine") ||
-    document.getElementById("finalSection");
+    document.getElementById("finalSection") ||
+    document.querySelector(".section-nine");
 
   if (cakeSec) {
     gsap.killTweensOf(cakeSec);
+    cakeSec.style.display = "none";
     cakeSec.style.opacity = "0";
     cakeSec.style.visibility = "hidden";
     cakeSec.style.pointerEvents = "none";
@@ -166,21 +171,17 @@ function revealFinalSection() {
     gsap.killTweensOf(nineSec);
     gsap.killTweensOf(".section-nine p");
     nineSec.classList.add("is-visible");
+    nineSec.style.display = "block";
     nineSec.style.visibility = "visible";
     nineSec.style.opacity = "1";
     nineSec.style.pointerEvents = "auto";
+    nineSec.style.zIndex = "50";
 
-    gsap.fromTo(
-      ".section-nine p",
-      { opacity: 0, y: 16 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.6,
-        stagger: 0.15,
-        clearProps: "transform",
-      }
-    );
+    const paragraphs = nineSec.querySelectorAll("p");
+    paragraphs.forEach((p) => {
+      p.style.opacity = "1";
+      p.style.visibility = "visible";
+    });
   }
 }
 
@@ -365,6 +366,7 @@ function animationTimeline() {
       clearBlowListeners();
       stopMicrophoneDetection();
       candlesBlown = false;
+      videoShown = false;
       clearCandles();
       blowInstruction.style.display = "block";
       blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
@@ -372,15 +374,20 @@ function animationTimeline() {
       blownMessage.style.opacity = "";
       blownMessage.style.visibility = "";
 
-      if (finalSection) {
-        finalSection.classList.remove("is-visible");
-        finalSection.style.opacity = "0";
-        finalSection.style.visibility = "hidden";
-        finalSection.style.pointerEvents = "none";
+      const nineSec =
+        document.getElementById("finalSection") ||
+        document.querySelector(".section-nine");
+      if (nineSec) {
+        nineSec.classList.remove("is-visible");
+        nineSec.style.display = "";
+        nineSec.style.opacity = "0";
+        nineSec.style.visibility = "hidden";
+        nineSec.style.pointerEvents = "none";
       }
 
       const cakeSec = document.querySelector(".section-cake");
       if (cakeSec) {
+        cakeSec.style.display = "";
         cakeSec.style.opacity = "1";
         cakeSec.style.visibility = "visible";
         cakeSec.style.pointerEvents = "auto";
