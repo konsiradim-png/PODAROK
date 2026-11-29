@@ -49,6 +49,8 @@ let audioContext, analyser, microphone;
 let micStream = null;
 let isListening = false;
 let tl = null;
+let instructionClickHandler = null;
+let cakeClickHandler = null;
 
 // Card flip animation
 card.addEventListener("click", function () {
@@ -99,6 +101,17 @@ musicControl.addEventListener("click", function () {
     musicPlaying = true;
   }
 });
+
+function clearBlowListeners() {
+  if (instructionClickHandler) {
+    blowInstruction.removeEventListener("click", instructionClickHandler);
+    instructionClickHandler = null;
+  }
+  if (cakeClickHandler) {
+    cakeElement.removeEventListener("click", cakeClickHandler);
+    cakeClickHandler = null;
+  }
+}
 
 // Remove existing candles cleanly
 function clearCandles() {
@@ -316,6 +329,7 @@ function animationTimeline() {
   if (replayEl && !replayEl.dataset.bound) {
     replayEl.dataset.bound = "true";
     replayEl.addEventListener("click", () => {
+      clearBlowListeners();
       stopMicrophoneDetection();
       candlesBlown = false;
       clearCandles();
@@ -366,11 +380,43 @@ async function checkMicrophonePermission() {
   }
 }
 
+function bindManualBlow() {
+  clearBlowListeners();
+  blowInstruction.textContent =
+    "💡 Нажми сюда или на торт, чтобы задуть свечи! 💡";
+  blowInstruction.style.cursor = "pointer";
+  blowInstruction.style.pointerEvents = "auto";
+  blowInstruction.style.animation = "pulse 2s infinite";
+  cakeElement.style.cursor = "pointer";
+
+  const handleManual = (e) => {
+    if (e) e.stopPropagation();
+    if (candlesBlown) return;
+    clearBlowListeners();
+    blowCandles();
+  };
+
+  instructionClickHandler = handleManual;
+  cakeClickHandler = handleManual;
+
+  blowInstruction.addEventListener("click", instructionClickHandler);
+  cakeElement.addEventListener("click", cakeClickHandler);
+}
+
 async function startMicrophoneDetection() {
   if (candlesBlown || isListening) return;
 
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setupClickFallback();
+  const isSecureContext =
+    window.isSecureContext ||
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1";
+
+  if (
+    !isSecureContext ||
+    !navigator.mediaDevices ||
+    !navigator.mediaDevices.getUserMedia
+  ) {
+    bindManualBlow();
     return;
   }
 
@@ -406,16 +452,31 @@ function resumeExperience() {
 }
 
 function showPermissionRequest() {
+  clearBlowListeners();
   blowInstruction.textContent = "🎤 Нажми сюда, чтобы включить микрофон...";
   blowInstruction.style.cursor = "pointer";
+  blowInstruction.style.pointerEvents = "auto";
   blowInstruction.style.animation = "pulse 2s infinite";
-  blowInstruction.addEventListener("click", requestMicPermission, {
-    once: true,
-  });
-  cakeElement.addEventListener("click", blowCandles, { once: true });
+  cakeElement.style.cursor = "pointer";
+
+  instructionClickHandler = (e) => {
+    if (e) e.stopPropagation();
+    requestMicPermission();
+  };
+
+  cakeClickHandler = (e) => {
+    if (e) e.stopPropagation();
+    if (candlesBlown) return;
+    clearBlowListeners();
+    blowCandles();
+  };
+
+  blowInstruction.addEventListener("click", instructionClickHandler);
+  cakeElement.addEventListener("click", cakeClickHandler);
 }
 
 function requestMicPermission() {
+  clearBlowListeners();
   blowInstruction.textContent = "🎤 Запрашиваем доступ к микрофону...";
 
   navigator.mediaDevices
@@ -427,15 +488,9 @@ function requestMicPermission() {
     })
     .catch((err) => {
       console.error("Microphone access denied:", err);
-      setupClickFallback();
+      bindManualBlow();
       resumeExperience();
     });
-}
-
-function setupClickFallback() {
-  blowInstruction.textContent = "💡 Нажми на торт, чтобы задуть свечи! 💡";
-  blowInstruction.style.animation = "pulse 2s infinite";
-  cakeElement.addEventListener("click", blowCandles, { once: true });
 }
 
 function setupAudioAnalysis(stream) {
@@ -481,7 +536,7 @@ function setupAudioAnalysis(stream) {
   } catch (err) {
     console.error("Audio setup error:", err);
     stopMicrophoneDetection();
-    setupClickFallback();
+    bindManualBlow();
   }
 }
 
@@ -489,6 +544,7 @@ function blowCandles() {
   if (candlesBlown) return;
   candlesBlown = true;
 
+  clearBlowListeners();
   stopMicrophoneDetection();
 
   candles.forEach((candle, index) => {
