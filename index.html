@@ -401,11 +401,11 @@
       <div class="section-four">
         <div class="text-box">
           <p class="hbd-chatbox">
-            С днём рождения, любимый! 🎉 Мы обожаем тебя и очень
-            гордимся тобой. Ты — наша главная опора, защита и
-            самый лучший папа на свете. Спасибо за твою заботу, тепло
-            и те счастливые моменты, которые ты нам даришь каждый день.
-            Желаем тебе крепкого здоровья, огромного счастья и чтобы
+            С днём рождения, любимый! 🎉 Мы обожаем тебя и очень 
+            гордимся тобой. Ты — наша главная опора, защита и 
+            самый лучший папа на свете. Спасибо за твою заботу, тепло 
+            и те счастливые моменты, которые ты нам даришь каждый день. 
+            Желаем тебе крепкого здоровья, огромного счастья и чтобы 
             все твои мечты обязательно сбывались! Мы тебя очень любим! 💕
           </p>
           <p class="fake-btn">Отправить 💌</p>
@@ -472,16 +472,7 @@
         <p style="margin-bottom: 0.4rem;">С Днём Рождения, наш самый лучший! 🎂💘</p>
 
         <div class="bonus-video-block" style="margin: 8px auto; padding: 4px 10px;">
-          <p
-            class="video-headline"
-            style="
-              font-family: 'Dancing Script', cursive;
-              font-size: 2.3rem;
-              color: #d81b60 !important;
-              text-shadow: 1px 1px 0 #ffd54f;
-              margin-bottom: 4px;
-            "
-          >
+          <p class="video-headline" style="font-family: 'Dancing Script', cursive; font-size: 2.3rem; color: #d81b60 !important; text-shadow: 1px 1px 0 #ffd54f; margin-bottom: 4px;">
             Подожди... Это ещё не всё! 🎁
           </p>
           <p style="font-size: 1.15rem; color: #0077b6 !important; margin-bottom: 8px;">
@@ -494,12 +485,7 @@
               src="https://drive.google.com/file/d/1c0_0NtJUpIjxO-AL-qN2fy3QfHX1gtTA/preview"
               width="460"
               height="260"
-              style="
-                border: none;
-                border-radius: 16px;
-                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
-                max-width: 92vw;
-              "
+              style="border: none; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25); max-width: 92vw;"
               allow="autoplay; fullscreen"
               allowfullscreen
             ></iframe>
@@ -530,51 +516,14 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
     <script src="./script/index.js"></script>
 
-    <!-- Плавное затухание музыки, разворот видео на весь экран и сброс при повторе -->
+    <!-- Разворот видео на весь экран и сброс при повторе -->
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         const finalSection = document.getElementById("finalSection");
         const bgMusic = document.getElementById("bgMusic");
-        const musicIcon = document.getElementById("musicIcon");
         const replayBtn = document.getElementById("replay");
         const videoFrame = document.getElementById("bdayVideoFrame");
         const fullscreenBtn = document.getElementById("fullscreenBtn");
-        let fadeTimer = null;
-        let hasFaded = false;
-
-        function smoothFadeOut(audio) {
-          if (!audio || audio.paused || hasFaded) return;
-          hasFaded = true;
-          clearInterval(fadeTimer);
-
-          fadeTimer = setInterval(() => {
-            if (audio.volume > 0.04) {
-              audio.volume = Math.max(0, Number((audio.volume - 0.04).toFixed(2)));
-            } else {
-              audio.volume = 0;
-              audio.pause();
-              if (musicIcon) musicIcon.textContent = "🔇";
-              clearInterval(fadeTimer);
-            }
-          }, 90);
-        }
-
-        if (finalSection && bgMusic) {
-          const observer = new MutationObserver(() => {
-            const isVisible =
-              finalSection.classList.contains("is-visible") ||
-              parseFloat(window.getComputedStyle(finalSection).opacity || "0") > 0.35;
-            if (isVisible) {
-              finalSection.classList.add("is-visible");
-              smoothFadeOut(bgMusic);
-            }
-          });
-
-          observer.observe(finalSection, {
-            attributes: true,
-            attributeFilter: ["style", "class"],
-          });
-        }
 
         if (fullscreenBtn && videoFrame) {
           fullscreenBtn.addEventListener("click", () => {
@@ -590,14 +539,9 @@
 
         if (replayBtn && bgMusic) {
           replayBtn.addEventListener("click", () => {
-            clearInterval(fadeTimer);
-            hasFaded = false;
             bgMusic.volume = 1;
-            if (musicIcon) musicIcon.textContent = "🔊";
             if (finalSection) {
               finalSection.classList.remove("is-visible");
-              finalSection.style.opacity = "0";
-              finalSection.style.visibility = "hidden";
             }
             if (videoFrame) {
               videoFrame.src = videoFrame.src;
