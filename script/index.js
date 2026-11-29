@@ -6,7 +6,7 @@ function updateProgress() {
   loadedAssets++;
   const progress = (loadedAssets / totalAssets) * 100;
   document.getElementById("loadingProgress").style.width = progress + "%";
-  document.getElementById("loadingText").textContent = `Loading... ${Math.round(
+  document.getElementById("loadingText").textContent = `Загрузка... ${Math.round(
     progress
   )}%`;
 
@@ -41,11 +41,17 @@ const bgMusic = audio;
 const blowInstruction = document.getElementById("blowInstruction");
 const blownMessage = document.getElementById("blownMessage");
 const cakeElement = document.getElementById("cake");
+const finalSection = document.getElementById("finalSection");
 
 let musicPlaying = false;
 let candlesBlown = false;
+let finalShown = false;
+let finalTransitionTimer = null;
 let candles = [];
 let audioContext, analyser, microphone;
+let micStream = null;
+let isListening = false;
+let tl = null;
 
 // Card flip animation
 card.addEventListener("click", function () {
@@ -65,6 +71,7 @@ openBtn.addEventListener("click", function (e) {
 
     // Reset and play music
     bgMusic.currentTime = 0;
+    bgMusic.volume = 1;
     bgMusic
       .play()
       .then(() => {
@@ -97,6 +104,10 @@ musicControl.addEventListener("click", function () {
 
 // Create candles on cake
 function createCandles() {
+  if (!cakeElement) return;
+  cakeElement.querySelectorAll(".candle").forEach((el) => el.remove());
+  candles = [];
+
   const positions = [
     { left: 80, top: -20 },
     { left: 125, top: -20 },
@@ -118,21 +129,64 @@ function createCandles() {
   });
 }
 
+// Show final section with video smoothly
+function showFinalSection() {
+  if (!finalSection || finalShown) return;
+  finalShown = true;
+
+  if (finalTransitionTimer) {
+    clearTimeout(finalTransitionTimer);
+    finalTransitionTimer = null;
+  }
+
+  if (tl) {
+    tl.pause();
+  }
+
+  const cakeSection = document.querySelector(".section-cake");
+  if (cakeSection) {
+    gsap.to(cakeSection, {
+      opacity: 0,
+      duration: 0.45,
+      onComplete: () => {
+        cakeSection.style.visibility = "hidden";
+      },
+    });
+  }
+
+  finalSection.classList.add("is-visible");
+  gsap.fromTo(
+    finalSection,
+    { opacity: 0, y: 20, visibility: "visible" },
+    { opacity: 1, y: 0, duration: 0.8, clearProps: "transform" }
+  );
+
+  gsap.from("#finalSection p, #finalSection .bonus-video-block", {
+    opacity: 0,
+    y: 16,
+    duration: 0.6,
+    stagger: 0.15,
+    clearProps: "transform,opacity",
+  });
+}
+
 // Main GSAP Animation Timeline
 function animationTimeline() {
   const textBoxChars = document.querySelector(".hbd-chatbox");
   const hbd = document.querySelector(".wish-hbd");
 
-  if (textBoxChars) {
+  if (textBoxChars && !textBoxChars.dataset.splitDone) {
     textBoxChars.innerHTML = `<span>${textBoxChars.innerHTML
       .split("")
       .join("</span><span>")}</span>`;
+    textBoxChars.dataset.splitDone = "true";
   }
 
-  if (hbd) {
+  if (hbd && !hbd.dataset.splitDone) {
     hbd.innerHTML = `<span>${hbd.innerHTML
       .split("")
       .join("</span><span>")}</span>`;
+    hbd.dataset.splitDone = "true";
   }
 
   const ideaTextTrans = {
@@ -288,24 +342,33 @@ function animationTimeline() {
       createCandles();
       startMicrophoneDetection();
     })
-    .to(".section-cake", 0.5, { opacity: 0 }, "+=8")
-    .to(".section-nine", 0.7, { opacity: 1 })
-    .from(".section-nine p", 0.7, {
-      opacity: 0,
-      y: 20,
-      scale: 0.5,
-      stagger: { amount: 1, from: "start" },
-      clearProps: "all",
-    });
+    .add(() => {
+      if (!candlesBlown && !finalShown) {
+        showFinalSection();
+      }
+    }, "+=15");
 
   document.getElementById("replay").addEventListener("click", () => {
     candlesBlown = false;
+    finalShown = false;
+    if (finalTransitionTimer) {
+      clearTimeout(finalTransitionTimer);
+      finalTransitionTimer = null;
+    }
+
     candles.forEach((c) => c.classList.remove("out"));
     blowInstruction.style.display = "block";
     blownMessage.classList.remove("show");
 
+    const cakeSection = document.querySelector(".section-cake");
+    if (cakeSection) {
+      cakeSection.style.visibility = "visible";
+      cakeSection.style.opacity = "1";
+    }
+
     // Reset and play music again
     bgMusic.currentTime = 0;
+    bgMusic.volume = 1;
     bgMusic
       .play()
       .then(() => {
@@ -321,23 +384,18 @@ function animationTimeline() {
 }
 
 // Microphone detection for blowing candles
-let micStream = null;
-let isListening = false;
-let tl = null; // Will store the timeline reference
-
 function stopMicrophoneDetection() {
   if (micStream) {
     micStream.getTracks().forEach((track) => track.stop());
     micStream = null;
   }
   if (audioContext) {
-    audioContext.close();
+    audioContext.close().catch(() => {});
     audioContext = null;
   }
   isListening = false;
 }
 
-// Check if we already have microphone permission
 async function checkMicrophonePermission() {
   try {
     const permissions = await navigator.permissions.query({
@@ -350,7 +408,7 @@ async function checkMicrophonePermission() {
 }
 
 async function startMicrophoneDetection() {
-  if (candlesBlown || isListening) return;
+  if (candlesBlown || isListening || finalShown) return;
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setupClickFallback();
@@ -360,21 +418,17 @@ async function startMicrophoneDetection() {
   const hasPermission = await checkMicrophonePermission();
 
   if (hasPermission) {
-    // Already have permission - go straight to detection
     requestMicPermission();
   } else {
-    // Need permission - pause everything and show instruction
     pauseExperience();
     showPermissionRequest();
   }
 }
 
 function pauseExperience() {
-  // Pause timeline
   if (tl && !tl.paused()) {
     tl.pause();
   }
-  // Pause music
   if (musicPlaying) {
     bgMusic.pause();
     musicIcon.textContent = "🔇";
@@ -382,19 +436,17 @@ function pauseExperience() {
 }
 
 function resumeExperience() {
-  // Resume timeline
-  if (tl && tl.paused()) {
+  if (tl && tl.paused() && !finalShown) {
     tl.resume();
   }
-  // Resume music
   if (musicPlaying) {
-    bgMusic.play();
+    bgMusic.play().catch(() => {});
     musicIcon.textContent = "🔊";
   }
 }
 
 function showPermissionRequest() {
-  blowInstruction.textContent = "🎤 Click here to enable microphone...";
+  blowInstruction.textContent = "🎤 Нажми сюда, чтобы включить микрофон...";
   blowInstruction.style.animation = "pulse 2s infinite";
   blowInstruction.addEventListener("click", requestMicPermission, {
     once: true,
@@ -402,7 +454,7 @@ function showPermissionRequest() {
 }
 
 function requestMicPermission() {
-  blowInstruction.textContent = "🎤 Requesting microphone access...";
+  blowInstruction.textContent = "🎤 Запрашиваем доступ к микрофону...";
 
   navigator.mediaDevices
     .getUserMedia({ audio: true })
@@ -419,14 +471,13 @@ function requestMicPermission() {
 }
 
 function setupClickFallback() {
-  blowInstruction.textContent = "💡 Click the cake to blow out candles! 💡";
+  blowInstruction.textContent = "💡 Нажми на торт, чтобы задуть свечи! 💡";
   blowInstruction.style.animation = "pulse 2s infinite";
   cakeElement.addEventListener("click", blowCandles, { once: true });
 }
 
 function setupAudioAnalysis(stream) {
-  blowInstruction.textContent =
-    "🌬️ Blow into your mic to blow out the candles! 🌬️";
+  blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
   blowInstruction.style.animation = "pulse 2s infinite";
 
   try {
@@ -442,7 +493,7 @@ function setupAudioAnalysis(stream) {
     isListening = true;
 
     function detectBlow() {
-      if (!isListening || candlesBlown) {
+      if (!isListening || candlesBlown || finalShown) {
         stopMicrophoneDetection();
         return;
       }
@@ -494,6 +545,11 @@ function blowCandles() {
         createFirework(x, y);
       }, i * 400);
     }
+
+    // Переходим к финалу с видео через 3 секунды после сообщения о желании
+    finalTransitionTimer = setTimeout(() => {
+      showFinalSection();
+    }, 3000);
   }, 800);
 }
 
