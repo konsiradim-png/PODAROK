@@ -68,6 +68,18 @@
         padding: 0 16px;
       }
 
+      /* Торт и подсказка строго поверх скрытого финала */
+      .section-cake {
+        z-index: 25 !important;
+      }
+
+      #cake,
+      #blowInstruction {
+        position: relative;
+        z-index: 30 !important;
+        pointer-events: auto !important;
+      }
+
       .cake-title {
         color: #c2185b !important;
         text-shadow: 0 4px 14px rgba(255, 213, 79, 0.75) !important;
@@ -77,7 +89,8 @@
       .blow-instruction {
         color: #0077b6 !important;
         font-weight: 600;
-        padding: 0 16px;
+        padding: 10px 18px;
+        cursor: pointer;
       }
 
       .blown-message {
@@ -102,7 +115,20 @@
         line-height: 1.7;
       }
 
-      /* Финальный экран с видео */
+      /* Финальный экран с видео: не перехватывает нажатия, пока скрыт */
+      #finalSection,
+      .section-nine {
+        pointer-events: none;
+        visibility: hidden;
+        z-index: 5;
+      }
+
+      #finalSection.is-visible {
+        pointer-events: auto !important;
+        visibility: visible !important;
+        z-index: 40 !important;
+      }
+
       .section-nine p {
         color: #2c1830 !important;
         font-weight: 500;
@@ -521,7 +547,10 @@
           const observer = new MutationObserver(() => {
             const opacity = parseFloat(window.getComputedStyle(finalSection).opacity || "0");
             if (opacity > 0.35) {
+              finalSection.classList.add("is-visible");
               smoothFadeOut(bgMusic);
+            } else {
+              finalSection.classList.remove("is-visible");
             }
           });
 
@@ -549,6 +578,9 @@
             clearInterval(fadeTimer);
             hasFaded = false;
             bgMusic.volume = 1;
+            if (finalSection) {
+              finalSection.classList.remove("is-visible");
+            }
             if (videoFrame) {
               videoFrame.src = videoFrame.src;
             }
