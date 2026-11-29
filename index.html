@@ -120,13 +120,16 @@
       .section-nine {
         pointer-events: none;
         visibility: hidden;
+        opacity: 0;
         z-index: 5;
       }
 
-      #finalSection.is-visible {
+      #finalSection.is-visible,
+      .section-nine.is-visible {
         pointer-events: auto !important;
         visibility: visible !important;
-        z-index: 40 !important;
+        opacity: 1 !important;
+        z-index: 45 !important;
       }
 
       .section-nine p {
@@ -143,6 +146,7 @@
       #replay {
         color: #0077b6 !important;
         font-weight: 600;
+        cursor: pointer;
       }
 
       .fullscreen-video-btn {
@@ -545,18 +549,18 @@
 
         if (finalSection && bgMusic) {
           const observer = new MutationObserver(() => {
-            const opacity = parseFloat(window.getComputedStyle(finalSection).opacity || "0");
-            if (opacity > 0.35) {
+            const isVisible =
+              finalSection.classList.contains("is-visible") ||
+              parseFloat(window.getComputedStyle(finalSection).opacity || "0") > 0.35;
+            if (isVisible) {
               finalSection.classList.add("is-visible");
               smoothFadeOut(bgMusic);
-            } else {
-              finalSection.classList.remove("is-visible");
             }
           });
 
           observer.observe(finalSection, {
             attributes: true,
-            attributeFilter: ["style", "class"]
+            attributeFilter: ["style", "class"],
           });
         }
 
