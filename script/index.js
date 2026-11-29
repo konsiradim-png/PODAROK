@@ -150,38 +150,38 @@ function revealFinalSection() {
     tl.pause();
   }
 
-  gsap.killTweensOf(".section-cake");
-  gsap.to(".section-cake", {
-    duration: 0.45,
-    opacity: 0,
-    onComplete: () => {
-      gsap.set(".section-cake", { visibility: "hidden" });
-    },
-  });
+  const cakeSec = document.querySelector(".section-cake");
+  const nineSec =
+    document.querySelector(".section-nine") ||
+    document.getElementById("finalSection");
 
-  if (finalSection) {
-    finalSection.classList.add("is-visible");
+  if (cakeSec) {
+    gsap.killTweensOf(cakeSec);
+    cakeSec.style.opacity = "0";
+    cakeSec.style.visibility = "hidden";
+    cakeSec.style.pointerEvents = "none";
   }
 
-  gsap.killTweensOf(".section-nine");
-  gsap.killTweensOf(".section-nine p");
-  gsap.set(".section-nine", { visibility: "visible" });
-  gsap.to(".section-nine", {
-    duration: 0.7,
-    opacity: 1,
-    clearProps: "transform",
-  });
-  gsap.fromTo(
-    ".section-nine p",
-    { opacity: 0, y: 16 },
-    {
-      opacity: 1,
-      y: 0,
-      duration: 0.6,
-      stagger: 0.15,
-      clearProps: "transform",
-    }
-  );
+  if (nineSec) {
+    gsap.killTweensOf(nineSec);
+    gsap.killTweensOf(".section-nine p");
+    nineSec.classList.add("is-visible");
+    nineSec.style.visibility = "visible";
+    nineSec.style.opacity = "1";
+    nineSec.style.pointerEvents = "auto";
+
+    gsap.fromTo(
+      ".section-nine p",
+      { opacity: 0, y: 16 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.6,
+        stagger: 0.15,
+        clearProps: "transform",
+      }
+    );
+  }
 }
 
 // Main GSAP Animation Timeline
@@ -369,12 +369,23 @@ function animationTimeline() {
       blowInstruction.style.display = "block";
       blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
       blownMessage.classList.remove("show");
+      blownMessage.style.opacity = "";
+      blownMessage.style.visibility = "";
 
       if (finalSection) {
         finalSection.classList.remove("is-visible");
+        finalSection.style.opacity = "0";
+        finalSection.style.visibility = "hidden";
+        finalSection.style.pointerEvents = "none";
       }
-      gsap.set(".section-nine", { opacity: 0, visibility: "hidden" });
-      gsap.set(".section-cake", { opacity: 1, visibility: "visible" });
+
+      const cakeSec = document.querySelector(".section-cake");
+      if (cakeSec) {
+        cakeSec.style.opacity = "1";
+        cakeSec.style.visibility = "visible";
+        cakeSec.style.pointerEvents = "auto";
+      }
+
       gsap.set(".hbd-chatbox span", { visibility: "hidden" });
       gsap.set(".section-four", { clearProps: "transform,opacity" });
 
@@ -592,8 +603,14 @@ function blowCandles() {
   });
 
   setTimeout(() => {
-    blowInstruction.style.display = "none";
-    blownMessage.classList.add("show");
+    if (blowInstruction) {
+      blowInstruction.style.display = "none";
+    }
+    if (blownMessage) {
+      blownMessage.classList.add("show");
+      blownMessage.style.opacity = "1";
+      blownMessage.style.visibility = "visible";
+    }
 
     for (let i = 0; i < 6; i++) {
       setTimeout(() => {
