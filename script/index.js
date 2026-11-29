@@ -5,18 +5,16 @@ const totalAssets = 2; // 1 image + 1 audio
 function updateProgress() {
   loadedAssets++;
   const progress = (loadedAssets / totalAssets) * 100;
-  const bar = document.getElementById("loadingProgress");
-  const txt = document.getElementById("loadingText");
-  if (bar) bar.style.width = progress + "%";
-  if (txt) txt.textContent = `Загрузка... ${Math.round(progress)}%`;
+  document.getElementById("loadingProgress").style.width = progress + "%";
+  document.getElementById("loadingText").textContent = `Loading... ${Math.round(
+    progress
+  )}%`;
 
   if (loadedAssets === totalAssets) {
     setTimeout(() => {
-      const preloader = document.getElementById("preloader");
-      const overlay = document.getElementById("cardOverlay");
-      if (preloader) preloader.classList.add("loaded");
-      if (overlay) overlay.classList.add("visible");
-    }, 400);
+      document.getElementById("preloader").classList.add("loaded");
+      document.getElementById("cardOverlay").classList.add("visible");
+    }, 500);
   }
 }
 
@@ -28,13 +26,9 @@ img.src = "./img/sia.jpg";
 
 // Preload audio
 const audio = document.getElementById("bgMusic");
-if (audio) {
-  audio.addEventListener("canplaythrough", updateProgress, { once: true });
-  audio.addEventListener("error", updateProgress, { once: true });
-  audio.load();
-} else {
-  updateProgress();
-}
+audio.addEventListener("canplaythrough", updateProgress, { once: true });
+audio.addEventListener("error", updateProgress, { once: true });
+audio.load();
 
 // Main variables
 const card = document.getElementById("birthdayCard");
@@ -52,105 +46,57 @@ let musicPlaying = false;
 let candlesBlown = false;
 let candles = [];
 let audioContext, analyser, microphone;
-let micStream = null;
-let isListening = false;
-let tl = null;
-let instructionClickHandler = null;
-let cakeClickHandler = null;
-let goToVideoTimer = null;
-let videoShown = false;
-let balloonInterval = null;
-let confettiInterval = null;
-let fireworkInterval = null;
 
 // Card flip animation
-if (card) {
-  card.addEventListener("click", function () {
-    if (!card.classList.contains("opened")) {
-      card.classList.add("opened");
-    }
-  });
-}
+card.addEventListener("click", function () {
+  if (!card.classList.contains("opened")) {
+    card.classList.add("opened");
+  }
+});
 
 // Open button - start the experience
-if (openBtn) {
-  openBtn.addEventListener("click", function (e) {
-    e.stopPropagation();
-    if (cardOverlay) cardOverlay.classList.add("hidden");
+openBtn.addEventListener("click", function (e) {
+  e.stopPropagation();
+  cardOverlay.classList.add("hidden");
 
-    setTimeout(() => {
-      if (timelineContainer) timelineContainer.classList.add("active");
-      if (musicControl) musicControl.style.display = "flex";
+  setTimeout(() => {
+    timelineContainer.classList.add("active");
+    musicControl.style.display = "flex";
 
-      if (bgMusic) {
-        bgMusic.volume = 1;
-        bgMusic.currentTime = 0;
-        bgMusic
-          .play()
-          .then(() => {
-            musicPlaying = true;
-            if (musicIcon) musicIcon.textContent = "🔊";
-          })
-          .catch(() => {});
-      }
+    // Reset and play music
+    bgMusic.currentTime = 0;
+    bgMusic
+      .play()
+      .then(() => {
+        musicPlaying = true;
+        musicIcon.textContent = "🔊";
+      })
+      .catch(() => {
+        console.log("Music autoplay prevented");
+      });
 
-      startBalloons();
-      startConfetti();
-      startFireworks();
-      animationTimeline();
-    }, 600);
-  });
-}
+    startBalloons();
+    startConfetti();
+    startFireworks();
+    animationTimeline();
+  }, 800);
+});
 
 // Music control
-if (musicControl) {
-  musicControl.addEventListener("click", function () {
-    if (!bgMusic) return;
-    if (musicPlaying) {
-      bgMusic.pause();
-      if (musicIcon) musicIcon.textContent = "🔇";
-      musicPlaying = false;
-    } else {
-      bgMusic.volume = 1;
-      bgMusic.play();
-      if (musicIcon) musicIcon.textContent = "🔊";
-      musicPlaying = true;
-    }
-  });
-}
-
-function stopBackgroundEffects() {
-  clearInterval(balloonInterval);
-  clearInterval(confettiInterval);
-  clearInterval(fireworkInterval);
-  balloonInterval = null;
-  confettiInterval = null;
-  fireworkInterval = null;
-
-  document
-    .querySelectorAll(".balloon, .confetti, .firework")
-    .forEach((el) => el.remove());
-}
-
-function clearBlowListeners() {
-  if (instructionClickHandler && blowInstruction) {
-    blowInstruction.removeEventListener("click", instructionClickHandler);
-    instructionClickHandler = null;
+musicControl.addEventListener("click", function () {
+  if (musicPlaying) {
+    bgMusic.pause();
+    musicIcon.textContent = "🔇";
+    musicPlaying = false;
+  } else {
+    bgMusic.play();
+    musicIcon.textContent = "🔊";
+    musicPlaying = true;
   }
-  if (cakeClickHandler && cakeElement) {
-    cakeElement.removeEventListener("click", cakeClickHandler);
-    cakeClickHandler = null;
-  }
-}
+});
 
-function clearCandles() {
-  candles.forEach((c) => c.remove());
-  candles = [];
-}
-
+// Create candles on cake
 function createCandles() {
-  if (!cakeElement) return;
-  clearCandles();
   const positions = [
     { left: 80, top: -20 },
     { left: 125, top: -20 },
@@ -172,70 +118,21 @@ function createCandles() {
   });
 }
 
-function revealFinalSection() {
-  if (videoShown) return;
-  videoShown = true;
-
-  stopBackgroundEffects();
-  stopMicrophoneDetection();
-
-  if (tl) {
-    tl.pause();
-  }
-
-  const cakeSec = document.querySelector(".section-cake");
-  const nineSec =
-    document.getElementById("finalSection") ||
-    document.querySelector(".section-nine");
-
-  if (cakeSec) {
-    if (typeof gsap !== "undefined") gsap.killTweensOf(cakeSec);
-    cakeSec.style.setProperty("display", "none", "important");
-    cakeSec.style.setProperty("opacity", "0", "important");
-    cakeSec.style.setProperty("visibility", "hidden", "important");
-    cakeSec.style.setProperty("pointer-events", "none", "important");
-  }
-
-  if (nineSec) {
-    if (typeof gsap !== "undefined") {
-      gsap.killTweensOf(nineSec);
-      gsap.killTweensOf(".section-nine p");
-    }
-    nineSec.classList.add("is-visible");
-    nineSec.style.setProperty("display", "block", "important");
-    nineSec.style.setProperty("visibility", "visible", "important");
-    nineSec.style.setProperty("opacity", "1", "important");
-    nineSec.style.setProperty("pointer-events", "auto", "important");
-    nineSec.style.setProperty("z-index", "90", "important");
-
-    nineSec.querySelectorAll("p, div, iframe, button").forEach((el) => {
-      el.style.setProperty("opacity", "1", "important");
-      el.style.setProperty("visibility", "visible", "important");
-    });
-  }
-}
-
+// Main GSAP Animation Timeline
 function animationTimeline() {
-  if (typeof gsap === "undefined") {
-    revealFinalSection();
-    return;
-  }
-
   const textBoxChars = document.querySelector(".hbd-chatbox");
   const hbd = document.querySelector(".wish-hbd");
 
-  if (textBoxChars && !textBoxChars.dataset.wrapped) {
+  if (textBoxChars) {
     textBoxChars.innerHTML = `<span>${textBoxChars.innerHTML
       .split("")
       .join("</span><span>")}</span>`;
-    textBoxChars.dataset.wrapped = "true";
   }
 
-  if (hbd && !hbd.dataset.wrapped) {
+  if (hbd) {
     hbd.innerHTML = `<span>${hbd.innerHTML
       .split("")
       .join("</span><span>")}</span>`;
-    hbd.dataset.wrapped = "true";
   }
 
   const ideaTextTrans = {
@@ -390,71 +287,43 @@ function animationTimeline() {
     .add(() => {
       createCandles();
       startMicrophoneDetection();
+    })
+    .to(".section-cake", 0.5, { opacity: 0 }, "+=8")
+    .to(".section-nine", 0.7, { opacity: 1 })
+    .from(".section-nine p", 0.7, {
+      opacity: 0,
+      y: 20,
+      scale: 0.5,
+      stagger: { amount: 1, from: "start" },
+      clearProps: "all",
     });
 
-  const replayEl = document.getElementById("replay");
-  if (replayEl && !replayEl.dataset.bound) {
-    replayEl.dataset.bound = "true";
-    replayEl.addEventListener("click", () => {
-      clearTimeout(goToVideoTimer);
-      clearBlowListeners();
-      stopMicrophoneDetection();
-      stopBackgroundEffects();
-      candlesBlown = false;
-      videoShown = false;
-      clearCandles();
+  document.getElementById("replay").addEventListener("click", () => {
+    candlesBlown = false;
+    candles.forEach((c) => c.classList.remove("out"));
+    blowInstruction.style.display = "block";
+    blownMessage.classList.remove("show");
 
-      if (blowInstruction) {
-        blowInstruction.style.display = "block";
-        blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
-      }
-      if (blownMessage) {
-        blownMessage.classList.remove("show");
-        blownMessage.style.opacity = "";
-        blownMessage.style.visibility = "";
-      }
+    // Reset and play music again
+    bgMusic.currentTime = 0;
+    bgMusic
+      .play()
+      .then(() => {
+        musicPlaying = true;
+        musicIcon.textContent = "🔊";
+      })
+      .catch(() => {
+        console.log("Music autoplay prevented");
+      });
 
-      const nineSec =
-        document.getElementById("finalSection") ||
-        document.querySelector(".section-nine");
-      if (nineSec) {
-        nineSec.classList.remove("is-visible");
-        nineSec.style.removeProperty("display");
-        nineSec.style.setProperty("opacity", "0", "important");
-        nineSec.style.setProperty("visibility", "hidden", "important");
-        nineSec.style.setProperty("pointer-events", "none", "important");
-      }
-
-      const cakeSec = document.querySelector(".section-cake");
-      if (cakeSec) {
-        cakeSec.style.removeProperty("display");
-        cakeSec.style.setProperty("opacity", "1", "important");
-        cakeSec.style.setProperty("visibility", "visible", "important");
-        cakeSec.style.setProperty("pointer-events", "auto", "important");
-      }
-
-      gsap.set(".hbd-chatbox span", { visibility: "hidden" });
-      gsap.set(".section-four", { clearProps: "transform,opacity" });
-
-      if (bgMusic) {
-        bgMusic.volume = 1;
-        bgMusic.currentTime = 0;
-        bgMusic
-          .play()
-          .then(() => {
-            musicPlaying = true;
-            if (musicIcon) musicIcon.textContent = "🔊";
-          })
-          .catch(() => {});
-      }
-
-      startBalloons();
-      startConfetti();
-      startFireworks();
-      tl.restart(true);
-    });
-  }
+    tl.restart();
+  });
 }
+
+// Microphone detection for blowing candles
+let micStream = null;
+let isListening = false;
+let tl = null; // Will store the timeline reference
 
 function stopMicrophoneDetection() {
   if (micStream) {
@@ -462,12 +331,13 @@ function stopMicrophoneDetection() {
     micStream = null;
   }
   if (audioContext) {
-    audioContext.close().catch(() => {});
+    audioContext.close();
     audioContext = null;
   }
   isListening = false;
 }
 
+// Check if we already have microphone permission
 async function checkMicrophonePermission() {
   try {
     const permissions = await navigator.permissions.query({
@@ -479,108 +349,60 @@ async function checkMicrophonePermission() {
   }
 }
 
-function bindManualBlow() {
-  if (!blowInstruction || !cakeElement) return;
-  clearBlowListeners();
-  blowInstruction.textContent =
-    "💡 Нажми сюда или на торт, чтобы задуть свечи! 💡";
-  blowInstruction.style.cursor = "pointer";
-  blowInstruction.style.pointerEvents = "auto";
-  blowInstruction.style.animation = "pulse 2s infinite";
-  cakeElement.style.cursor = "pointer";
-
-  const handleManual = (e) => {
-    if (e) e.stopPropagation();
-    if (candlesBlown) return;
-    clearBlowListeners();
-    blowCandles();
-  };
-
-  instructionClickHandler = handleManual;
-  cakeClickHandler = handleManual;
-
-  blowInstruction.addEventListener("click", instructionClickHandler);
-  cakeElement.addEventListener("click", cakeClickHandler);
-}
-
 async function startMicrophoneDetection() {
   if (candlesBlown || isListening) return;
 
-  const isSecureContext =
-    window.isSecureContext ||
-    location.hostname === "localhost" ||
-    location.hostname === "127.0.0.1";
-
-  if (
-    !isSecureContext ||
-    !navigator.mediaDevices ||
-    !navigator.mediaDevices.getUserMedia
-  ) {
-    bindManualBlow();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setupClickFallback();
     return;
   }
 
   const hasPermission = await checkMicrophonePermission();
 
   if (hasPermission) {
+    // Already have permission - go straight to detection
     requestMicPermission();
   } else {
+    // Need permission - pause everything and show instruction
     pauseExperience();
     showPermissionRequest();
   }
 }
 
 function pauseExperience() {
+  // Pause timeline
   if (tl && !tl.paused()) {
     tl.pause();
   }
-  if (musicPlaying && bgMusic) {
+  // Pause music
+  if (musicPlaying) {
     bgMusic.pause();
-    if (musicIcon) musicIcon.textContent = "🔇";
+    musicIcon.textContent = "🔇";
   }
 }
 
 function resumeExperience() {
+  // Resume timeline
   if (tl && tl.paused()) {
     tl.resume();
   }
-  if (musicPlaying && bgMusic) {
-    bgMusic.volume = 1;
+  // Resume music
+  if (musicPlaying) {
     bgMusic.play();
-    if (musicIcon) musicIcon.textContent = "🔊";
+    musicIcon.textContent = "🔊";
   }
 }
 
 function showPermissionRequest() {
-  if (!blowInstruction || !cakeElement) return;
-  clearBlowListeners();
-  blowInstruction.textContent = "🎤 Нажми сюда, чтобы включить микрофон...";
-  blowInstruction.style.cursor = "pointer";
-  blowInstruction.style.pointerEvents = "auto";
+  blowInstruction.textContent = "🎤 Click here to enable microphone...";
   blowInstruction.style.animation = "pulse 2s infinite";
-  cakeElement.style.cursor = "pointer";
-
-  instructionClickHandler = (e) => {
-    if (e) e.stopPropagation();
-    requestMicPermission();
-  };
-
-  cakeClickHandler = (e) => {
-    if (e) e.stopPropagation();
-    if (candlesBlown) return;
-    clearBlowListeners();
-    blowCandles();
-  };
-
-  blowInstruction.addEventListener("click", instructionClickHandler);
-  cakeElement.addEventListener("click", cakeClickHandler);
+  blowInstruction.addEventListener("click", requestMicPermission, {
+    once: true,
+  });
 }
 
 function requestMicPermission() {
-  clearBlowListeners();
-  if (blowInstruction) {
-    blowInstruction.textContent = "🎤 Запрашиваем доступ к микрофону...";
-  }
+  blowInstruction.textContent = "🎤 Requesting microphone access...";
 
   navigator.mediaDevices
     .getUserMedia({ audio: true })
@@ -589,18 +411,23 @@ function requestMicPermission() {
       setupAudioAnalysis(stream);
       resumeExperience();
     })
-    .catch(() => {
-      bindManualBlow();
+    .catch((err) => {
+      console.error("Microphone access denied:", err);
+      setupClickFallback();
       resumeExperience();
     });
 }
 
+function setupClickFallback() {
+  blowInstruction.textContent = "💡 Click the cake to blow out candles! 💡";
+  blowInstruction.style.animation = "pulse 2s infinite";
+  cakeElement.addEventListener("click", blowCandles, { once: true });
+}
+
 function setupAudioAnalysis(stream) {
-  if (blowInstruction) {
-    blowInstruction.textContent =
-      "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
-    blowInstruction.style.animation = "pulse 2s infinite";
-  }
+  blowInstruction.textContent =
+    "🌬️ Blow into your mic to blow out the candles! 🌬️";
+  blowInstruction.style.animation = "pulse 2s infinite";
 
   try {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -638,8 +465,9 @@ function setupAudioAnalysis(stream) {
 
     detectBlow();
   } catch (err) {
+    console.error("Audio setup error:", err);
     stopMicrophoneDetection();
-    bindManualBlow();
+    setupClickFallback();
   }
 }
 
@@ -647,73 +475,98 @@ function blowCandles() {
   if (candlesBlown) return;
   candlesBlown = true;
 
-  clearBlowListeners();
   stopMicrophoneDetection();
-  stopBackgroundEffects();
 
   candles.forEach((candle, index) => {
     setTimeout(() => {
       candle.classList.add("out");
-    }, index * 150);
+    }, index * 200);
   });
 
   setTimeout(() => {
-    if (blowInstruction) {
-      blowInstruction.style.display = "none";
-    }
-    if (blownMessage) {
-      blownMessage.classList.add("show");
-      blownMessage.style.opacity = "1";
-      blownMessage.style.visibility = "visible";
-    }
+    blowInstruction.style.display = "none";
+    blownMessage.classList.add("show");
 
-    clearTimeout(goToVideoTimer);
-    goToVideoTimer = setTimeout(() => {
-      revealFinalSection();
-    }, 1800);
-  }, 500);
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => {
+        const x = Math.random() * window.innerWidth;
+        const y = Math.random() * (window.innerHeight / 2);
+        createFirework(x, y);
+      }, i * 400);
+    }
+  }, 800);
 }
 
+// Balloons effect
 function startBalloons() {
-  clearInterval(balloonInterval);
-  balloonInterval = setInterval(() => {
-    if (candlesBlown) return;
+  setInterval(() => {
     const balloon = document.createElement("div");
     balloon.className = "balloon";
-    balloon.textContent = "🎈";
+    const balloons = ["🎈", "🎈", "🎈"];
+    balloon.textContent = balloons[Math.floor(Math.random() * balloons.length)];
     balloon.style.left = Math.random() * 100 + "%";
-    balloon.style.animationDuration = 12 + Math.random() * 6 + "s";
+    balloon.style.animationDuration = 12 + Math.random() * 8 + "s";
+    balloon.style.animationDelay = Math.random() * 3 + "s";
     document.body.appendChild(balloon);
-    setTimeout(() => balloon.remove(), 12000);
-  }, 3500);
+    setTimeout(() => balloon.remove(), 15000);
+  }, 1200);
 }
 
+// Confetti effect
 function startConfetti() {
-  clearInterval(confettiInterval);
   const colors = ["#FF4DA6", "#FFD54F", "#00E5FF"];
-  confettiInterval = setInterval(() => {
-    if (candlesBlown) return;
+  setInterval(() => {
     const confetti = document.createElement("div");
     confetti.className = "confetti";
     confetti.style.left = Math.random() * 100 + "%";
     confetti.style.backgroundColor =
       colors[Math.floor(Math.random() * colors.length)];
     confetti.style.animationDuration = 3 + Math.random() * 2 + "s";
+    confetti.style.animationDelay = Math.random() + "s";
     document.body.appendChild(confetti);
-    setTimeout(() => confetti.remove(), 5000);
-  }, 500);
+    setTimeout(() => confetti.remove(), 6000);
+  }, 150);
+}
+
+// Fireworks effect
+function createFirework(x, y) {
+  const colors = ["#FF4DA6", "#FFD54F", "#00E5FF"];
+  for (let i = 0; i < 40; i++) {
+    const firework = document.createElement("div");
+    firework.className = "firework";
+    firework.style.left = x + "px";
+    firework.style.top = y + "px";
+    firework.style.backgroundColor =
+      colors[Math.floor(Math.random() * colors.length)];
+
+    const angle = (Math.PI * 2 * i) / 40;
+    const velocity = 2 + Math.random() * 3;
+    document.body.appendChild(firework);
+
+    let posX = x,
+      posY = y;
+    let velocityX = Math.cos(angle) * velocity;
+    let velocityY = Math.sin(angle) * velocity;
+
+    const animation = setInterval(() => {
+      velocityY += 0.15;
+      posX += velocityX;
+      posY += velocityY;
+      firework.style.left = posX + "px";
+      firework.style.top = posY + "px";
+
+      if (posY > window.innerHeight) {
+        clearInterval(animation);
+        firework.remove();
+      }
+    }, 16);
+  }
 }
 
 function startFireworks() {
-  clearInterval(fireworkInterval);
-  fireworkInterval = setInterval(() => {
-    if (candlesBlown) return;
-    const firework = document.createElement("div");
-    firework.className = "firework";
-    firework.style.left = Math.random() * window.innerWidth + "px";
-    firework.style.top = Math.random() * (window.innerHeight / 2) + "px";
-    firework.style.backgroundColor = "#FF4DA6";
-    document.body.appendChild(firework);
-    setTimeout(() => firework.remove(), 1200);
-  }, 4500);
+  setInterval(() => {
+    const x = Math.random() * window.innerWidth;
+    const y = Math.random() * (window.innerHeight / 2);
+    createFirework(x, y);
+  }, 2500);
 }
