@@ -323,11 +323,9 @@ function animationTimeline() {
       blowInstruction.textContent = "🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️";
       blownMessage.classList.remove("show");
 
-      // Сбрасываем видимость букв поздравления перед перезапуском
       gsap.set(".hbd-chatbox span", { visibility: "hidden" });
       gsap.set(".section-four", { clearProps: "transform,opacity" });
 
-      // Reset and play music again
       bgMusic.volume = 1;
       bgMusic.currentTime = 0;
       bgMusic
@@ -357,7 +355,6 @@ function stopMicrophoneDetection() {
   isListening = false;
 }
 
-// Check if we already have microphone permission
 async function checkMicrophonePermission() {
   try {
     const permissions = await navigator.permissions.query({
@@ -369,11 +366,37 @@ async function checkMicrophonePermission() {
   }
 }
 
+function bindManualBlow() {
+  blowInstruction.textContent =
+    "💡 Нажми на торт или сюда, чтобы задуть свечи! 💡";
+  blowInstruction.style.cursor = "pointer";
+  blowInstruction.style.animation = "pulse 2s infinite";
+
+  const handleManualBlow = (e) => {
+    e.stopPropagation();
+    blowInstruction.removeEventListener("click", handleManualBlow);
+    cakeElement.removeEventListener("click", handleManualBlow);
+    blowCandles();
+  };
+
+  blowInstruction.addEventListener("click", handleManualBlow, { once: true });
+  cakeElement.addEventListener("click", handleManualBlow, { once: true });
+}
+
 async function startMicrophoneDetection() {
   if (candlesBlown || isListening) return;
 
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setupClickFallback();
+  const isSecureContext =
+    window.isSecureContext ||
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1";
+
+  if (
+    !isSecureContext ||
+    !navigator.mediaDevices ||
+    !navigator.mediaDevices.getUserMedia
+  ) {
+    bindManualBlow();
     return;
   }
 
@@ -410,10 +433,15 @@ function resumeExperience() {
 
 function showPermissionRequest() {
   blowInstruction.textContent = "🎤 Нажми сюда, чтобы включить микрофон...";
+  blowInstruction.style.cursor = "pointer";
   blowInstruction.style.animation = "pulse 2s infinite";
-  blowInstruction.addEventListener("click", requestMicPermission, {
-    once: true,
-  });
+
+  const onInstructionClick = (e) => {
+    e.stopPropagation();
+    requestMicPermission();
+  };
+
+  blowInstruction.addEventListener("click", onInstructionClick, { once: true });
 }
 
 function requestMicPermission() {
@@ -428,15 +456,9 @@ function requestMicPermission() {
     })
     .catch((err) => {
       console.error("Microphone access denied:", err);
-      setupClickFallback();
+      bindManualBlow();
       resumeExperience();
     });
-}
-
-function setupClickFallback() {
-  blowInstruction.textContent = "💡 Нажми на торт, чтобы задуть свечи! 💡";
-  blowInstruction.style.animation = "pulse 2s infinite";
-  cakeElement.addEventListener("click", blowCandles, { once: true });
 }
 
 function setupAudioAnalysis(stream) {
@@ -482,7 +504,7 @@ function setupAudioAnalysis(stream) {
   } catch (err) {
     console.error("Audio setup error:", err);
     stopMicrophoneDetection();
-    setupClickFallback();
+    bindManualBlow();
   }
 }
 
