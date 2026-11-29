@@ -13,42 +13,317 @@
       href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 72 72%22><text y=%22.9em%22 font-size=%2260%22>🎂</text></svg>"
     />
     <link rel="stylesheet" href="./style/style.css" />
+
     <style>
-      /* Увеличенный шрифт основного поздравления */
+      /* Яркий праздничный фон вместо чёрного */
+      body,
+      .preloader,
+      .card-overlay {
+        background: radial-gradient(
+          circle at top left,
+          #fff6e5 0%,
+          #ffe3ec 48%,
+          #e3f6ff 100%
+        ) !important;
+        color: #2c1830 !important;
+      }
+
+      .loading-text {
+        color: #7b1fa2 !important;
+        font-weight: 600;
+      }
+
+      .loading-bar {
+        background: rgba(255, 77, 166, 0.25) !important;
+      }
+
+      /* Контрастные цвета текстов на светлом фоне */
+      .section-one {
+        text-shadow: 0 3px 12px rgba(255, 77, 166, 0.25);
+      }
+
+      .section-one span {
+        color: #f57c00 !important;
+      }
+
+      .section-two {
+        color: #0077b6 !important;
+        font-weight: 500;
+      }
+
+      .section-five p {
+        color: #2c1830 !important;
+        font-weight: 500;
+        padding: 0 16px;
+      }
+
+      .section-five .idea-5 {
+        color: #d81b60 !important;
+        text-shadow: 2px 2px 0px #ffd54f !important;
+      }
+
+      .wish h5 {
+        color: #006d77 !important;
+        font-weight: 500;
+        padding: 0 16px;
+      }
+
+      .cake-title {
+        color: #c2185b !important;
+        text-shadow: 0 4px 14px rgba(255, 213, 79, 0.75) !important;
+        padding: 0 12px;
+      }
+
+      .blow-instruction {
+        color: #0077b6 !important;
+        font-weight: 600;
+        padding: 0 16px;
+      }
+
+      .blown-message {
+        color: #ad1457 !important;
+        text-shadow: 0 2px 10px rgba(255, 213, 79, 0.8) !important;
+        padding: 0 16px;
+      }
+
+      /* Карточка с основным поздравлением */
       .section-four .text-box {
         width: 780px;
         max-width: 92%;
-      }
-      .section-four .text-box p.hbd-chatbox {
-        font-size: 23px;
-        line-height: 1.75;
-      }
-      @media (max-width: 768px) {
-        .section-four .text-box p.hbd-chatbox {
-          font-size: 18px;
-          line-height: 1.65;
-        }
+        background: rgba(255, 255, 255, 0.92) !important;
+        border: 3px solid #ff4da6 !important;
+        box-shadow: 0 15px 35px rgba(255, 77, 166, 0.22) !important;
+        backdrop-filter: blur(8px);
       }
 
-      /* Кнопка раскрытия видео на весь экран прямо на странице */
+      .section-four .text-box p.hbd-chatbox {
+        color: #2c1830 !important;
+        font-size: 22px;
+        line-height: 1.7;
+      }
+
+      /* Финальный экран с видео */
+      .section-nine p {
+        color: #2c1830 !important;
+        font-weight: 500;
+        padding: 0 12px;
+      }
+
+      .last-smile {
+        color: #d81b60 !important;
+        font-weight: 600;
+      }
+
+      #replay {
+        color: #0077b6 !important;
+        font-weight: 600;
+      }
+
       .fullscreen-video-btn {
         display: inline-block;
-        margin-top: 10px;
+        margin-top: 8px;
         padding: 9px 22px;
         font-family: "Poppins", sans-serif;
         font-size: 0.95rem;
         font-weight: 600;
-        color: #1a1a1a;
-        background: linear-gradient(135deg, #ffd54f 0%, #ff4da6 100%);
+        color: #2c1830;
+        background: linear-gradient(135deg, #ffd54f 0%, #ff80ab 100%);
         border: none;
         border-radius: 30px;
         cursor: pointer;
         box-shadow: 0 5px 15px rgba(255, 77, 166, 0.35);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
       }
+
       .fullscreen-video-btn:hover {
         transform: scale(1.05);
         box-shadow: 0 8px 20px rgba(255, 77, 166, 0.55);
+      }
+
+      /* АДАПТАЦИЯ ПОД ТЕЛЕФОН */
+      @media (max-width: 768px) {
+        .preloader h2 {
+          font-size: 2.3rem !important;
+          padding: 0 16px;
+        }
+
+        .loading-bar {
+          width: 240px !important;
+        }
+
+        .birthday-card {
+          width: 88vw !important;
+          max-width: 340px !important;
+          height: 440px !important;
+          padding: 0 !important;
+        }
+
+        .card-front,
+        .card-back {
+          padding: 28px 20px !important;
+        }
+
+        .envelope-icon {
+          font-size: 70px !important;
+          margin-bottom: 16px !important;
+        }
+
+        .card-front h1 {
+          font-size: 40px !important;
+        }
+
+        .card-front p,
+        .card-back p {
+          font-size: 16px !important;
+          margin-bottom: 20px !important;
+        }
+
+        .card-back h2 {
+          font-size: 36px !important;
+          margin-bottom: 16px !important;
+        }
+
+        .open-btn {
+          padding: 14px 36px !important;
+          font-size: 17px !important;
+        }
+
+        /* Выравниваем блоки по высоте экрана телефона */
+        .timeline-container > div {
+          top: 12vh !important;
+        }
+
+        .section-one {
+          font-size: 2.5rem !important;
+          padding: 0 12px;
+        }
+
+        .section-two {
+          font-size: 1.25rem !important;
+          padding-top: 12rem !important;
+        }
+
+        .section-three {
+          font-size: 2rem !important;
+          padding: 0 16px;
+        }
+
+        .section-four {
+          top: 8vh !important;
+        }
+
+        .section-four .text-box {
+          padding: 18px 16px 24px 16px !important;
+        }
+
+        .section-four .text-box p.hbd-chatbox {
+          font-size: 15.5px !important;
+          line-height: 1.55 !important;
+        }
+
+        .text-box .fake-btn {
+          bottom: -54px !important;
+          right: 12px !important;
+          padding: 9px 20px !important;
+          font-size: 14px !important;
+        }
+
+        .section-five p {
+          font-size: 1.55rem !important;
+        }
+
+        .section-five .idea-5 {
+          font-size: 2.7rem !important;
+        }
+
+        .idea-6 span {
+          font-size: 7rem !important;
+        }
+
+        /* Фото и поздравление С Днём Рождения */
+        .section-six {
+          top: 8vh !important;
+        }
+
+        .profile-picture {
+          width: 190px !important;
+          height: 190px !important;
+        }
+
+        .hat {
+          width: 65px !important;
+          top: -12% !important;
+        }
+
+        .wish-hbd {
+          font-size: 2.2rem !important;
+          margin: 12px 0 !important;
+        }
+
+        .wish h5 {
+          font-size: 1.15rem !important;
+          margin: 10px 0 !important;
+        }
+
+        /* Торт и свечи */
+        .section-cake {
+          top: 10vh !important;
+        }
+
+        .cake-title {
+          font-size: 2.3rem !important;
+          margin-bottom: 16px !important;
+        }
+
+        .realistic-cake {
+          transform: scale(0.75) !important;
+          margin: -15px auto !important;
+        }
+
+        .blow-instruction {
+          margin-top: 20px !important;
+          font-size: 1.15rem !important;
+        }
+
+        .blown-message {
+          margin-top: 20px !important;
+          font-size: 1.8rem !important;
+        }
+
+        /* Финальный блок с видео на телефоне */
+        #finalSection {
+          top: 4vh !important;
+        }
+
+        #finalSection p {
+          font-size: 1.15rem !important;
+          margin-bottom: 4px !important;
+        }
+
+        #finalSection .video-headline {
+          font-size: 1.85rem !important;
+        }
+
+        #bdayVideoFrame {
+          width: 90vw !important;
+          height: 195px !important;
+        }
+
+        #finalSection .last-smile {
+          font-size: 1.65rem !important;
+          margin-top: 6px !important;
+        }
+
+        .music-control {
+          width: 52px !important;
+          height: 52px !important;
+          bottom: 16px !important;
+          right: 16px !important;
+        }
+
+        .music-control span {
+          font-size: 24px !important;
+        }
       }
     </style>
   </head>
@@ -162,20 +437,19 @@
           🌬️ Подуй в микрофон, чтобы задуть свечи! 🌬️
         </p>
         <p class="blown-message" id="blownMessage">
-          🎊 Твоё желание отправлено к звёздам! 🎊<br />
-          Пусть все мечты сбудутся! ✨
+          🚀 Теперь твоё желание улетело в космос и будет точно исполнено! ✨
         </p>
       </div>
 
       <!-- Финальный блок: затухание музыки + надпись + видео -->
       <div class="section-nine" id="finalSection" style="top: 4vh;">
-        <p style="margin-bottom: 0.5rem;">С Днём Рождения, наш самый лучший! 🎂💘</p>
+        <p style="margin-bottom: 0.4rem;">С Днём Рождения, наш самый лучший! 🎂💘</p>
 
-        <div class="bonus-video-block" style="margin: 10px auto; padding: 6px 12px;">
-          <p style="font-family: 'Dancing Script', cursive; font-size: 2.3rem; color: #ffd54f; margin-bottom: 4px;">
+        <div class="bonus-video-block" style="margin: 8px auto; padding: 4px 10px;">
+          <p class="video-headline" style="font-family: 'Dancing Script', cursive; font-size: 2.3rem; color: #d81b60 !important; text-shadow: 1px 1px 0 #ffd54f; margin-bottom: 4px;">
             Подожди... Это ещё не всё! 🎁
           </p>
-          <p style="font-size: 1.15rem; color: #00e5ff; margin-bottom: 10px;">
+          <p style="font-size: 1.15rem; color: #0077b6 !important; margin-bottom: 8px;">
             Лови весёлую нарезку специально для тебя! 😄🎬
           </p>
 
@@ -185,7 +459,7 @@
               src="https://drive.google.com/file/d/1c0_0NtJUpIjxO-AL-qN2fy3QfHX1gtTA/preview"
               width="460"
               height="260"
-              style="border: none; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); max-width: 92vw;"
+              style="border: none; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25); max-width: 92vw;"
               allow="autoplay; fullscreen"
               allowfullscreen
             ></iframe>
@@ -196,7 +470,7 @@
           </button>
         </div>
 
-        <p style="margin-top: 0.7rem;">Ну как... тебе понравилось? 💕</p>
+        <p style="margin-top: 0.6rem;">Ну как... тебе понравилось? 💕</p>
         <p id="replay">Нажми сюда, чтобы посмотреть ещё раз! 🔄</p>
         <p class="last-smile">Твои любимые девчонки! 💖</p>
       </div>
